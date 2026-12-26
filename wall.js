@@ -43,48 +43,14 @@ function load(n) {
   return copy;
 }
 
-// A piece comes up out of focus and gets sharp, as through a simple lens: what is out of focus is a little larger and shows its
-// colours apart. So it moves in three layers, one for its red, green and blue light; only place, size and blur change, which
-// the graphics chip does by itself. A lens that searches goes a little past the point and comes back: the colours change sides.
-const course = [[1, 0], [.56, .16], [.25, .32], [.06, .48], [0, .58], [-.075, .76], [0, 1]]; // how far out of focus, and when
-const long = 180, sharp = .58;
-let moves = [];
-function arrive() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const size = Math.sqrt(frame.offsetWidth * frame.offsetHeight);
-  frame.className = 'soft';
-  moves = [...frame.querySelectorAll('i')].flatMap((layer, i) => [
-    layer.animate(course.map(([far, offset]) => ({
-      offset, transform: `translateX(${(i - 1) * .03 * size * (far > 0 ? far ** 1.6 : far)}px)`,
-    })), { duration: long }),
-    // Blur and size end where it is sharp. While a blur moves, even one of 0, Safari draws the picture soft.
-    layer.animate(course.filter(([, offset]) => offset <= sharp).map(([far, offset]) => ({
-      offset: offset / sharp, scale: 1 + .045 * far, filter: `blur(${(i === 1 ? .0375 : .05) * size * far}px)`,
-    })), { duration: long * sharp }),
-  ]);
-  moves[0].onfinish = sharpen;
-}
-function sharpen() {
-  frame.className = '';
-  moves.forEach((move) => move.cancel());
-  moves = [];
-}
-
 // Back to the wall, at the piece or at the word. At once, so that a fast key after it counts from there.
 function leave() {
-  sharpen();
   dialog.close();
   links[now].parentElement.firstElementChild.focus();
 }
 
-function hang(image) {
-  large.src = image.src;
-  frame.style.setProperty('--picture', `url("${image.src}")`);
-}
-
 function show(n) {
   if (!links[n]) return;
-  sharpen();
   now = n;
   const small = links[n].querySelector('img'), copy = load(n);
   const [width, height] = ['width', 'height'].map((side) => small.getAttribute(side));
@@ -99,8 +65,8 @@ function show(n) {
   on.hidden = !links[n].nextElementSibling;
   if (focused.hidden) shut.focus();
   if (!copy.unpacked && !(small.complete && small.naturalWidth)) large.removeAttribute('src'); // an empty place, never the picture before
-  hang(copy.unpacked ? copy : small); // the small copy stands in until the large one is there
-  if (!copy.unpacked) copy.decode().then(() => { if (now === n) hang(copy); }, () => {});
+  large.src = (copy.unpacked ? copy : small).src; // the small copy stands in until the large one is there
+  if (!copy.unpacked) copy.decode().then(() => { if (now === n) large.src = copy.src; }, () => {});
   if (links[n + 1]) load(n + 1);
 }
 
@@ -109,7 +75,6 @@ links.forEach((link, n) => {
   onPress(link, (event) => {
     show(n);
     dialog.showModal();
-    arrive();
     note(event);
   });
 });
