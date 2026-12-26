@@ -9,20 +9,24 @@ const said = dialog.querySelector('output'); // for screen readers
 let now = 0; // the picture that is open, or was last
 
 // A mouse acts when its button goes down, not when it comes up again: a tenth of a second sooner. Fingers and keys act as usual.
-let since = -400; // when it last opened or closed by the pointer
+let last = { at: -400 }; // when and where it last opened or closed by the pointer
+const again = ({ clientX: x, clientY: y }) => performance.now() - last.at < 400 && Math.hypot(x - last.x, y - last.y) < 24; // the rest of a double click
+const note = ({ clientX: x, clientY: y }) => { last = { at: performance.now(), x, y }; };
 let pressed = false; // the button went down and has done its work, so the click that follows has none
 function onPress(target, act) {
   target.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'mouse' || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     pressed = true;
-    if (performance.now() - since > 400) act(event); // else the rest of a double click
+    if (!again(event)) act(event);
   });
   target.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (!event.detail || performance.now() - since > 400) act(event); // a key has no detail
+    if (!event.detail || !again(event)) act(event); // a key has no detail
   });
 }
+addEventListener('pointerdown', () => { pressed = false; }, true);
+addEventListener('pointerup', () => setTimeout(() => { pressed = false; })); // no click follows when it came up elsewhere
 addEventListener('mousedown', (event) => { if (pressed) event.preventDefault(); }, true); // it would take the focus away again
 addEventListener('click', (event) => {
   if (!pressed) return;
@@ -40,20 +44,26 @@ function load(n) {
   return copy;
 }
 
-// A piece comes up out of focus and gets sharp, as through a simple lens: what is out of focus shows its colours apart. So it
-// moves in three layers, one for its red, green and blue light; only place, size and blur change, which the graphics chip
-// does by itself. A lens that searches goes a little past the point and comes back.
+// A piece comes up out of focus and gets sharp, as through a simple lens: what is out of focus is a little larger and shows its
+// colours apart. So it moves in three layers, one for its red, green and blue light; only place, size and blur change, which
+// the graphics chip does by itself. A lens that searches goes a little past the point and comes back: the colours change sides.
 const course = [[1, 0], [.56, .16], [.25, .32], [.06, .48], [0, .58], [-.075, .76], [0, 1]]; // how far out of focus, and when
+const long = 180, sharp = .58;
 let moves = [];
 function arrive() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!ready(copies[now]) && !ready(links[now].querySelector('img'))) return; // three layers without a picture are black
   const size = Math.sqrt(frame.offsetWidth * frame.offsetHeight);
   frame.className = 'soft';
-  moves = [...frame.querySelectorAll('i')].map((layer, i) => layer.animate(course.map(([far, offset]) => ({
-    offset,
-    transform: `translateX(${(i - 1) * .03 * size * (far > 0 ? far ** 1.6 : far)}px) scale(${1 + .045 * far})`,
-    filter: `blur(${(i === 1 ? .0375 : .05) * size * Math.abs(far)}px)`,
-  })), { duration: 180 }));
+  moves = [...frame.querySelectorAll('i')].flatMap((layer, i) => [
+    layer.animate(course.map(([far, offset]) => ({
+      offset, transform: `translateX(${(i - 1) * .03 * size * (far > 0 ? far ** 1.6 : far)}px)`,
+    })), { duration: long }),
+    // Blur and size end where it is sharp. While a blur moves, even one of 0, Safari draws the picture soft.
+    layer.animate(course.filter(([, offset]) => offset <= sharp).map(([far, offset]) => ({
+      offset: offset / sharp, scale: 1 + .045 * far, filter: `blur(${(i === 1 ? .0375 : .05) * size * far}px)`,
+    })), { duration: long * sharp }),
+  ]);
   moves[0].onfinish = sharpen;
 }
 function sharpen() {
@@ -98,24 +108,25 @@ function show(n) {
 
 links.forEach((link, n) => {
   link.addEventListener('pointerenter', () => load(n)); // so that it is there at the click
-  onPress(link, () => {
+  onPress(link, (event) => {
     show(n);
     dialog.showModal();
     arrive();
-    since = performance.now();
+    note(event);
   });
 });
 
 // Large: the arrows go on through an album, and so does a click anywhere inside the white, also beside a smaller picture.
 // Every other click goes back to the wall. Arrow keys and swipes go on through everything.
-onPress(dialog, ({ target, clientX: x, clientY: y }) => {
-  const air = shut.offsetWidth;
+onPress(dialog, (event) => {
+  const { target, clientX: x, clientY: y } = event, air = shut.offsetWidth;
+  const low = .1 * Math.min(innerWidth, innerHeight); // --low: the highest pictures reach up to it
   const level = Math.abs(y - innerHeight / 2) < air / 2, inAlbum = !(back.hidden && on.hidden);
-  const inside = frame.contains(target) || (x > air && y > air && x < innerWidth - air && y < innerHeight - air);
+  const inside = frame.contains(target) || (x > air && y > low && x < innerWidth - air && y < innerHeight - low);
   if (target === back) show(now - 1);
   else if (target === on || (target !== shut && inside && !on.hidden)) show(now + 1);
   else if (inAlbum && level && !inside) return; // where an arrow was a moment ago
-  else { leave(); since = performance.now(); }
+  else { leave(); note(event); }
 });
 dialog.addEventListener('cancel', leave); // Escape, or back on Android
 large.addEventListener('error', () => large.removeAttribute('src')); // no sign of a broken picture
@@ -135,7 +146,7 @@ dialog.addEventListener('touchend', (event) => {
 const mouse = (used) => document.documentElement.classList.toggle('mouse', used);
 addEventListener('pointerdown', () => mouse(true));
 addEventListener('keydown', (event) => {
-  pressed = false; // also when the button came up outside the window
+  if (event.repeat && event.key === 'Enter') return event.preventDefault(); // held down, it counts once
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
   if (/^(Tab|Enter)$/.test(event.key) || (step && !dialog.open)) mouse(false);
   if (!step || event.metaKey || event.ctrlKey || event.altKey) return;
