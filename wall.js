@@ -7,8 +7,29 @@ const large = frame.querySelector('img');
 const [shut, back, on] = dialog.querySelectorAll('button');
 const said = dialog.querySelector('output'); // for screen readers
 let now = 0; // the picture that is open, or was last
-let since = -400; // when it last opened or closed by a click
-const twice = (event) => event.detail && performance.now() - since < 400; // the rest of a double click, or of fast ones
+
+// A mouse acts when its button goes down, not when it comes up again: a tenth of a second sooner. Fingers and keys act as usual.
+let since = -400; // when it last opened or closed by the pointer
+let pressed = false; // the button went down and has done its work, so the click that follows has none
+function onPress(target, act) {
+  target.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse' || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    pressed = true;
+    if (performance.now() - since > 400) act(event); // else the rest of a double click
+  });
+  target.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!event.detail || performance.now() - since > 400) act(event); // a key has no detail
+  });
+}
+addEventListener('mousedown', (event) => { if (pressed) event.preventDefault(); }, true); // it would take the focus away again
+addEventListener('click', (event) => {
+  if (!pressed) return;
+  pressed = false;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
 
 const copies = [];
 const ready = (image) => image.complete && image.naturalWidth > 0;
@@ -19,26 +40,20 @@ function load(n) {
   return copy;
 }
 
-// As when a camera turns from the wall to one piece: the piece comes into focus while the wall goes out of it. What is out
-// of focus shows its colours apart, as in a simple lens. So both move as three layers, one for the red, green and blue light;
-// only place, blur and opacity change, which the graphics chip does by itself.
-const behind = dialog.querySelector('.behind');
-let moves = []; // of the piece
+// A piece comes up out of focus and gets sharp, as through a simple lens: what is out of focus shows its colours apart. So it
+// moves in three layers, one for its red, green and blue light; only place, size and blur change, which the graphics chip
+// does by itself. A lens that searches goes a little past the point and comes back.
+const course = [[1, 0], [.56, .16], [.25, .32], [.06, .48], [0, .58], [-.075, .76], [0, 1]]; // how far out of focus, and when
+let moves = [];
 function arrive() {
-  const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 480;
-  const pull = (layer, i, side, soft, away) => {
-    const off = { transform: `translateX(${(i - 1) * side}px)`, filter: `blur(${i === 1 ? .75 * soft : soft}px)` };
-    const sharp = { transform: 'none', filter: 'blur(0)' };
-    return layer.animate(away ? [sharp, off] : [off, sharp], { duration: time, easing: 'cubic-bezier(.16, .8, .24, 1)', fill: 'forwards' });
-  };
-  const square = document.querySelector('.album a').offsetWidth; // the blur of the wall grows with its pieces
-  const walls = [0, 1, 2].map(() => document.querySelector('main').cloneNode(true));
-  behind.style.top = `${wall[0].parentElement.getBoundingClientRect().top}px`;
-  behind.replaceChildren(...walls);
-  walls.forEach((layer, i) => pull(layer, i, .2 * square, .26 * square, true));
-  behind.animate({ opacity: [1, .7] }, { duration: time, fill: 'forwards' });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const size = Math.sqrt(frame.offsetWidth * frame.offsetHeight);
   frame.className = 'soft';
-  moves = [...frame.querySelectorAll('i')].map((layer, i) => pull(layer, i, .013 * frame.offsetWidth, 22));
+  moves = [...frame.querySelectorAll('i')].map((layer, i) => layer.animate(course.map(([far, offset]) => ({
+    offset,
+    transform: `translateX(${(i - 1) * .03 * size * (far > 0 ? far ** 1.6 : far)}px) scale(${1 + .045 * far})`,
+    filter: `blur(${(i === 1 ? .0375 : .05) * size * Math.abs(far)}px)`,
+  })), { duration: 180 }));
   moves[0].onfinish = sharpen;
 }
 function sharpen() {
@@ -51,7 +66,6 @@ function sharpen() {
 function leave() {
   sharpen();
   dialog.close();
-  behind.replaceChildren();
   links[now].parentElement.firstElementChild.focus();
 }
 
@@ -84,10 +98,7 @@ function show(n) {
 
 links.forEach((link, n) => {
   link.addEventListener('pointerenter', () => load(n)); // so that it is there at the click
-  link.addEventListener('click', (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-    event.preventDefault();
-    if (twice(event)) return;
+  onPress(link, () => {
     show(n);
     dialog.showModal();
     arrive();
@@ -97,11 +108,10 @@ links.forEach((link, n) => {
 
 // Large: the arrows go on through an album, and so does a click anywhere inside the white, also beside a smaller picture.
 // Every other click goes back to the wall. Arrow keys and swipes go on through everything.
-dialog.addEventListener('click', (event) => {
-  if (twice(event)) return;
-  const { target, clientX: x, clientY: y } = event, air = shut.offsetWidth;
+onPress(dialog, ({ target, clientX: x, clientY: y }) => {
+  const air = shut.offsetWidth;
   const level = Math.abs(y - innerHeight / 2) < air / 2, inAlbum = !(back.hidden && on.hidden);
-  const inside = x > air && y > air && x < innerWidth - air && y < innerHeight - air;
+  const inside = frame.contains(target) || (x > air && y > air && x < innerWidth - air && y < innerHeight - air);
   if (target === back) show(now - 1);
   else if (target === on || (target !== shut && inside && !on.hidden)) show(now + 1);
   else if (inAlbum && level && !inside) return; // where an arrow was a moment ago
@@ -125,6 +135,7 @@ dialog.addEventListener('touchend', (event) => {
 const mouse = (used) => document.documentElement.classList.toggle('mouse', used);
 addEventListener('pointerdown', () => mouse(true));
 addEventListener('keydown', (event) => {
+  pressed = false; // also when the button came up outside the window
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
   if (/^(Tab|Enter)$/.test(event.key) || (step && !dialog.open)) mouse(false);
   if (!step || event.metaKey || event.ctrlKey || event.altKey) return;

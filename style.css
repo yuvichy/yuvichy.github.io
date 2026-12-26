@@ -75,37 +75,27 @@ h1 { flex: 1; align-self: end; text-align: right; padding: 0 calc(var(--inset) -
 }
 .album img { display: none; }
 
-/* One piece, large, in front of the wall. All open at about one area, as on the wall: that of the widest, which reaches from
+/* One piece, large, on the empty page. All open at about one area, as on the wall: that of the widest, which reaches from
    arrow to arrow. --air is the white at the sides, --low that above and below. */
 html:has(dialog[open]) { overflow: hidden; }
-html:has(dialog[open]) body > main { visibility: hidden; } /* its three layers stand in for it */
 dialog {
   --air: 18vmin; --low: 10vmin; width: 100vw; height: var(--page); max-width: none; max-height: none; padding: 0; border: 0;
   background: #fff; cursor: default;
 }
 @media (max-width: 599px) { dialog { --air: 14vmin; } }
-dialog[open] { display: grid; place-items: center; isolation: isolate; }
+dialog[open] { display: grid; place-items: center; }
 dialog:focus-visible, .mouse :focus-visible { opacity: 1; }
 figure {
   --wide: calc(100vw - 2 * var(--air)); --high: calc(var(--page) - 2 * var(--low));
   --dense: 1; /* picture points per point of the page, at least: a work never opens larger than its file allows */
   width: min(var(--wide), var(--high) * var(--shape), max(.707 * var(--wide), var(--high)) * sqrt(var(--shape)), var(--file) / var(--dense));
-  aspect-ratio: var(--shape); position: relative; isolation: isolate; background: #fff;
+  aspect-ratio: var(--shape); position: relative; isolation: isolate;
 }
 @media (min-resolution: 1.01dppx) { figure { --dense: 1.35; } }
 figure img { display: block; width: 100%; height: 100%; }
 
 /* Out of focus: three layers, each with one colour of the light. Laid over each other they are whole. */
-.behind { position: absolute; z-index: -1; inset: 0; isolation: isolate; }
-.behind main {
-  position: absolute; inset-inline: 0; min-height: 0; padding-block: 0; isolation: isolate; mix-blend-mode: multiply;
-  background: #fff; will-change: transform, filter;
-}
-.behind main::after { content: ""; position: absolute; inset: 0; background: #0ff; mix-blend-mode: lighten; }
-.behind main:nth-child(2)::after { background: #f0f; }
-.behind main:nth-child(3)::after { background: #ff0; }
 figure i { display: none; }
-.soft { background: none; }
 .soft img { visibility: hidden; }
 .soft i {
   display: block; position: absolute; inset: 0; will-change: transform, filter; mix-blend-mode: multiply;

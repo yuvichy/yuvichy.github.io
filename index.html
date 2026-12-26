@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
-<script src="wall.js" defer></script>
+<script src="wall.js" defer onerror="document.head.insertAdjacentHTML('beforeend', '<link rel=stylesheet href=plain.css>')"></script>
 <noscript><link rel="stylesheet" href="plain.css"></noscript>
 </head>
 <body>
@@ -102,7 +102,6 @@
 <figure><img alt=""><i></i><i></i><i></i></figure>
 <button aria-label="Next"></button>
 <output></output>
-<div class="behind" aria-hidden="true" inert></div>
 </dialog>
 </body>
 </html>
