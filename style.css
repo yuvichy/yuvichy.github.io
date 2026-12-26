@@ -19,8 +19,8 @@ main {
   padding-block: max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2) 2vmin;
   display: flex; flex-wrap: wrap; align-content: start;
 }
-@media (max-width: 1000px) { main { --across: 6; --rows: 5; --fluid: calc(.5rem + 4.6vw); --pitch: 2.3; --step: 1px; } }
-@media (max-width: 599px) { main { --across: 4; --rows: 7; --fluid: calc(.6rem + 7.4vw); --pitch: 2.05; } }
+@media (max-width: 1000px) { main { --across: 6; --rows: 5; --fluid: calc(.5rem + 4.6vw); --step: 1px; } }
+@media (max-width: 599px) { main { --across: 4; --rows: 7; --fluid: calc(.6rem + 7.4vw); --pitch: 2.15; } }
 @media (min-resolution: 2dppx) { main { --step: 1px; } }
 
 /* Every piece hangs on the centre line of its row. */
@@ -60,7 +60,7 @@ main {
 /* Words, as in the corner of a drawing: capitals in one or two lines. The feet of the last line stand on the lower edge of
    the square pieces. Each line is as high as the empty box before it, so its bottom is the baseline in any typeface. */
 h1, .album {
-  font: 400 max(.625rem, .19 * var(--size))/0 "Routed Gothic", "Helvetica Neue", Arial, sans-serif;
+  font: 400 min(max(.625rem, .19 * var(--size)), .27 * var(--size))/0 "Routed Gothic", "Helvetica Neue", Arial, sans-serif;
   letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: #333;
 }
 span { display: block; margin-right: -.1em; } /* no spacing after the last letter */
@@ -76,13 +76,28 @@ h1 { flex: 1; align-self: end; text-align: right; padding: 0 calc(var(--inset) -
 }
 .album img { display: none; }
 
-/* One piece, large, on the empty page. It stays a work on a wall: never as large as the window. */
+/* One piece, large, on the empty page, with --air around it: never as large as the window. */
 html:has(dialog[open]) { overflow: hidden; }
-dialog { width: 100vw; height: var(--page); max-width: none; max-height: none; padding: 0; border: 0; background: #fff; }
+dialog {
+  --air: 18vmin; width: 100vw; height: var(--page); max-width: none; max-height: none; padding: 0; border: 0;
+  background: #fff; cursor: default;
+}
+@media (max-width: 599px) { dialog { --air: 14vmin; } }
 dialog[open] { display: grid; place-items: center; }
 dialog:focus-visible, .mouse :focus-visible { opacity: 1; }
 dialog img {
   --dense: 1; /* picture points per point of the page, at least: a work never opens larger than its file allows */
-  width: min(100vw - 26vmin, (var(--page) - 26vmin) * var(--shape), var(--file) / var(--dense)); aspect-ratio: var(--shape);
+  width: min(100vw - 2 * var(--air), (var(--page) - 2 * var(--air)) * var(--shape), var(--file) / var(--dense));
+  aspect-ratio: var(--shape);
 }
 @media (min-resolution: 1.01dppx) { dialog img { --dense: 1.35; } }
+
+/* The signs stand in the middle of the white around the piece: the X in the corner, the arrows on both sides. */
+button {
+  position: absolute; width: var(--air); height: var(--air); padding: 0; border: 0; background: none; cursor: pointer;
+  font: 400 .875rem/1 "Routed Gothic", "Helvetica Neue", Arial, sans-serif; color: #333;
+}
+button:first-child { top: 0; left: 0; }
+button + button, img + button { font-size: 1.25rem; }
+button + button { left: 0; }
+img + button { right: 0; }
