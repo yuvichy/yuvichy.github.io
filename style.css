@@ -2,14 +2,14 @@
 @font-face { font-family: "Routed Gothic"; src: url(type/routed-gothic.woff2) format("woff2"); font-display: swap; }
 
 * { box-sizing: border-box; margin: 0; }
-html { background: #fff; color-scheme: only light; --page: 100vh; }
+html { background: #fff; color-scheme: only light; --page: 100vh; -webkit-tap-highlight-color: transparent; }
 @supports (height: 100dvh) { html { --page: 100dvh; } }
 body { container-type: inline-size; } /* its width is the page without a scrollbar */
 
 /* --size is the side of a square piece; every piece covers that area. A place is --cell wide and two sizes high.
    25 pieces leave a gap in the last row at 9 across (two places), and at 6 and 4 across (all but one). */
 main {
-  --across: 9; --rows: 3; --fluid: calc(1rem + 2.6vw); --pitch: 2.475; --step: 2px;
+  --across: 9; --rows: 3; --fluid: calc(1rem + 2.6vw); --pitch: 2.475;
   /* What the window can hold: all columns, and all rows unless pieces would get smaller than 2rem. */
   --room: min(94vw / (var(--across) * var(--pitch)), max(2rem, (var(--page) - 4vmin) / (2 * var(--rows))));
   --size: min(var(--fluid), var(--room));
@@ -19,9 +19,8 @@ main {
   padding-block: max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2) 2vmin;
   display: flex; flex-wrap: wrap; align-content: start;
 }
-@media (max-width: 1000px) { main { --across: 6; --rows: 5; --fluid: calc(.5rem + 4.6vw); --step: 1px; } }
+@media (max-width: 1000px) { main { --across: 6; --rows: 5; --fluid: calc(.5rem + 4.6vw); } }
 @media (max-width: 599px) { main { --across: 4; --rows: 7; --fluid: calc(.6rem + 7.4vw); --pitch: 2.15; } }
-@media (min-resolution: 2dppx) { main { --step: 1px; } }
 
 /* Every piece hangs on the centre line of its row. */
 .piece { width: var(--cell); height: calc(2 * var(--size)); display: grid; place-items: center; }
@@ -31,7 +30,7 @@ main {
 .piece img { display: block; height: calc(var(--size) * var(--tall)); width: auto; }
 :focus-visible { outline: 0; opacity: .67; } /* no lines: only for the keyboard, the piece one is on turns lighter */
 
-/* Whole pixels, so that no edge is soft; small screens are fine enough for half ones. */
+/* Whole pixels, so that no edge is soft. */
 @supports (width: round(1px, 2px)) {
   main {
     --size: min(round(var(--fluid), 2px), round(down, var(--room), 2px));
@@ -40,7 +39,7 @@ main {
     padding-top: round(down, max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2), 1px);
     margin-inline: max(0px, round(down, calc((100cqw - var(--across) * var(--cell)) / 2), 1px)) 0;
   }
-  .piece img { height: round(calc(var(--size) * var(--tall)), var(--step)); }
+  .piece img { height: round(calc(var(--size) * var(--tall)), 1px); }
 }
 
 /* The outer columns stand on the left and right edge. */
@@ -76,28 +75,57 @@ h1 { flex: 1; align-self: end; text-align: right; padding: 0 calc(var(--inset) -
 }
 .album img { display: none; }
 
-/* One piece, large, on the empty page, with --air around it: never as large as the window. */
+/* One piece, large, in front of the wall. All open at about one area, as on the wall: that of the widest, which reaches from
+   arrow to arrow. --air is the white at the sides, --low that above and below. */
 html:has(dialog[open]) { overflow: hidden; }
+html:has(dialog[open]) body > main { visibility: hidden; } /* its three layers stand in for it */
 dialog {
-  --air: 18vmin; width: 100vw; height: var(--page); max-width: none; max-height: none; padding: 0; border: 0;
+  --air: 18vmin; --low: 10vmin; width: 100vw; height: var(--page); max-width: none; max-height: none; padding: 0; border: 0;
   background: #fff; cursor: default;
 }
 @media (max-width: 599px) { dialog { --air: 14vmin; } }
-dialog[open] { display: grid; place-items: center; }
+dialog[open] { display: grid; place-items: center; isolation: isolate; }
 dialog:focus-visible, .mouse :focus-visible { opacity: 1; }
-dialog img {
+figure {
+  --wide: calc(100vw - 2 * var(--air)); --high: calc(var(--page) - 2 * var(--low));
   --dense: 1; /* picture points per point of the page, at least: a work never opens larger than its file allows */
-  width: min(100vw - 2 * var(--air), (var(--page) - 2 * var(--air)) * var(--shape), var(--file) / var(--dense));
-  aspect-ratio: var(--shape);
+  width: min(var(--wide), var(--high) * var(--shape), max(.707 * var(--wide), var(--high)) * sqrt(var(--shape)), var(--file) / var(--dense));
+  aspect-ratio: var(--shape); position: relative; isolation: isolate; background: #fff;
 }
-@media (min-resolution: 1.01dppx) { dialog img { --dense: 1.35; } }
+@media (min-resolution: 1.01dppx) { figure { --dense: 1.35; } }
+figure img { display: block; width: 100%; height: 100%; }
+
+/* Out of focus: three layers, each with one colour of the light. Laid over each other they are whole. */
+.behind { position: absolute; z-index: -1; inset: 0; isolation: isolate; }
+.behind main {
+  position: absolute; inset-inline: 0; min-height: 0; padding-block: 0; isolation: isolate; mix-blend-mode: multiply;
+  background: #fff; will-change: transform, filter;
+}
+.behind main::after { content: ""; position: absolute; inset: 0; background: #0ff; mix-blend-mode: lighten; }
+.behind main:nth-child(2)::after { background: #f0f; }
+.behind main:nth-child(3)::after { background: #ff0; }
+figure i { display: none; }
+.soft { background: none; }
+.soft img { visibility: hidden; }
+.soft i {
+  display: block; position: absolute; inset: 0; will-change: transform, filter; mix-blend-mode: multiply;
+  background: #0ff var(--picture) center / 100% 100%; background-blend-mode: lighten;
+}
+.soft i:nth-of-type(2) { background-color: #f0f; }
+.soft i:nth-of-type(3) { background-color: #ff0; }
 
 /* The signs stand in the middle of the white around the piece: the X in the corner, the arrows on both sides. */
 button {
   position: absolute; width: var(--air); height: var(--air); padding: 0; border: 0; background: none; cursor: pointer;
   font: 400 .875rem/1 "Routed Gothic", "Helvetica Neue", Arial, sans-serif; color: #333;
 }
-button:first-child { top: 0; left: 0; }
-button + button, img + button { font-size: 1.25rem; }
+button:first-child { top: 0; left: 0; padding-bottom: 2px; } /* the ink of an X sits a little low in its line */
 button + button { left: 0; }
-img + button { right: 0; }
+figure + button { right: 0; }
+/* < and >, but squared off: a right angle, its ends cut square, drawn as two sides of a small square on its tip. */
+button + button::before, figure + button::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; border: solid; border-width: 1.5px 1.5px 0 0;
+  transform: translateX(-2px) rotate(45deg);
+}
+button + button::before { transform: translateX(2px) rotate(-135deg); }
+output { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* only spoken */

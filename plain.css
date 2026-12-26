@@ -1,0 +1,6 @@
+/* Without the script nothing opens in place, so the pictures of an album hang on the wall too, after its word. */
+.album { display: contents; }
+.album a:first-child { margin: calc(var(--size) / 2) calc((var(--cell) - var(--size)) / 2); }
+.album a + a { display: grid; place-items: center; width: var(--cell); height: calc(2 * var(--size)); }
+.album a + a img { display: block; }
+.album a::after { content: none; }
