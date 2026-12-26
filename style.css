@@ -1,0 +1,88 @@
+/* Reasons are in DESIGN.md. */
+@font-face { font-family: "Routed Gothic"; src: url(type/routed-gothic.woff2) format("woff2"); font-display: swap; }
+
+* { box-sizing: border-box; margin: 0; }
+html { background: #fff; color-scheme: only light; --page: 100vh; }
+@supports (height: 100dvh) { html { --page: 100dvh; } }
+body { container-type: inline-size; } /* its width is the page without a scrollbar */
+
+/* --size is the side of a square piece; every piece covers that area. A place is --cell wide and two sizes high.
+   25 pieces leave a gap in the last row at 9 across (two places), and at 6 and 4 across (all but one). */
+main {
+  --across: 9; --rows: 3; --fluid: calc(1rem + 2.6vw); --pitch: 2.475; --step: 2px;
+  /* What the window can hold: all columns, and all rows unless pieces would get smaller than 2rem. */
+  --room: min(94vw / (var(--across) * var(--pitch)), max(2rem, (var(--page) - 4vmin) / (2 * var(--rows))));
+  --size: min(var(--fluid), var(--room));
+  --cell: calc(var(--pitch) * var(--size));
+  --inset: calc((var(--cell) - 1.42 * var(--size)) / 2); /* from the edge of a place to its widest picture */
+  width: calc(var(--across) * var(--cell)); min-height: var(--page); margin: auto;
+  padding-block: max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2) 2vmin;
+  display: flex; flex-wrap: wrap; align-content: start;
+}
+@media (max-width: 1000px) { main { --across: 6; --rows: 5; --fluid: calc(.5rem + 4.6vw); --pitch: 2.3; --step: 1px; } }
+@media (max-width: 599px) { main { --across: 4; --rows: 7; --fluid: calc(.6rem + 7.4vw); --pitch: 2.05; } }
+@media (min-resolution: 2dppx) { main { --step: 1px; } }
+
+/* Every piece hangs on the centre line of its row. */
+.piece { width: var(--cell); height: calc(2 * var(--size)); display: grid; place-items: center; }
+.piece a { position: relative; color: inherit; text-decoration: none; cursor: default; }
+.piece a + a { display: none; }
+.piece a::after { content: ""; position: absolute; inset: calc(-1 * var(--inset)); } /* a larger place to tap, up to half the way to its neighbour */
+.piece img { display: block; height: calc(var(--size) * var(--tall)); width: auto; }
+:focus-visible { outline: 0; opacity: .67; } /* no lines: only for the keyboard, the piece one is on turns lighter */
+
+/* Whole pixels, so that no edge is soft; small screens are fine enough for half ones. */
+@supports (width: round(1px, 2px)) {
+  main {
+    --size: min(round(var(--fluid), 2px), round(down, var(--room), 2px));
+    --cell: round(calc(var(--pitch) * var(--size)), 2px);
+    --inset: round(calc((var(--cell) - 1.42 * var(--size)) / 2), 1px);
+    padding-top: round(down, max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2), 1px);
+    margin-inline: max(0px, round(down, calc((100cqw - var(--across) * var(--cell)) / 2), 1px)) 0;
+  }
+  .piece img { height: round(calc(var(--size) * var(--tall)), var(--step)); }
+}
+
+/* The outer columns stand on the left and right edge. */
+@media (min-width: 1001px) {
+  .piece:nth-child(9n + 1) { justify-items: start; padding-left: var(--inset); }
+  .piece:nth-child(9n) { --side: end; justify-items: end; padding-right: var(--inset); }
+}
+@media (min-width: 600px) and (max-width: 1000px) {
+  .piece:nth-child(6n + 1) { justify-items: start; padding-left: var(--inset); }
+  .piece:nth-child(6n) { --side: end; justify-items: end; padding-right: var(--inset); }
+}
+@media (max-width: 599px) {
+  .piece:nth-child(4n + 1) { justify-items: start; padding-left: var(--inset); }
+  .piece:nth-child(4n) { --side: end; justify-items: end; padding-right: var(--inset); }
+}
+
+/* Words, as in the corner of a drawing: capitals in one or two lines. The feet of the last line stand on the lower edge of
+   the square pieces. Each line is as high as the empty box before it, so its bottom is the baseline in any typeface. */
+h1, .album {
+  font: 400 max(.625rem, .19 * var(--size))/0 "Routed Gothic", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: #333;
+}
+span { display: block; margin-right: -.1em; } /* no spacing after the last letter */
+span::before { content: ""; display: inline-block; height: 1.55em; }
+
+/* The name ends on the right edge and closes the rectangle. */
+h1 { flex: 1; align-self: end; text-align: right; padding: 0 calc(var(--inset) - .05em) calc(var(--size) / 2) 0; }
+
+/* An album is its word, in the place of a square piece. */
+.album a:first-child {
+  width: var(--size); height: var(--size); display: grid; align-content: end; justify-content: var(--side, start);
+  text-align: var(--side, start); cursor: pointer;
+}
+.album img { display: none; }
+
+/* One piece, large, on the empty page. It stays a work on a wall: never as large as the window. */
+html:has(dialog[open]) { overflow: hidden; }
+dialog { width: 100vw; height: var(--page); max-width: none; max-height: none; padding: 0; border: 0; background: #fff; }
+dialog[open] { display: grid; place-items: center; }
+dialog:focus-visible, .mouse :focus-visible { opacity: 1; }
+dialog img {
+  --dense: 1; /* picture points per point of the page, at least: a work never opens larger than its file allows */
+  width: min(100vw - 26vmin, (var(--page) - 26vmin) * var(--shape), var(--file) / var(--dense)); aspect-ratio: var(--shape);
+}
+@media (min-resolution: 1.01dppx) { dialog img { --dense: 1.35; } }
