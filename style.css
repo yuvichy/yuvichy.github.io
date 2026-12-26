@@ -107,11 +107,12 @@ figure img { display: block; width: 100%; height: 100%; }
 figure i { display: none; }
 .soft img { visibility: hidden; }
 .soft i {
-  display: block; position: absolute; inset: 0; mix-blend-mode: multiply; forced-color-adjust: none;
-  background: #0ff var(--picture) center / 100% 100%; background-blend-mode: lighten;
+  display: block; position: absolute; inset: 0; mix-blend-mode: multiply; forced-color-adjust: none; --light: #0ff;
+  background: linear-gradient(var(--light), var(--light)), var(--picture) center / 100% 100%, #fff;
+  background-blend-mode: lighten, normal; /* on white, so that a picture that is not there yet is white, not black */
 }
-.soft i:nth-of-type(2) { background-color: #f0f; }
-.soft i:nth-of-type(3) { background-color: #ff0; }
+.soft i:nth-of-type(2) { --light: #f0f; }
+.soft i:nth-of-type(3) { --light: #ff0; }
 
 /* The signs stand in the middle of the white around the piece: the X in the corner, the arrows on both sides. */
 button {

@@ -12,7 +12,7 @@ let now = 0; // the picture that is open, or was last
 let last = { at: -400 }; // when and where it last opened or closed by the pointer
 const again = ({ clientX: x, clientY: y }) => performance.now() - last.at < 400 && Math.hypot(x - last.x, y - last.y) < 24; // the rest of a double click
 const note = ({ clientX: x, clientY: y }) => { last = { at: performance.now(), x, y }; };
-let pressed = false; // the button went down and has done its work, so the click that follows has none
+let pressed = false; // the last press has done its work already, so the click that belongs to it has none
 function onPress(target, act) {
   target.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'mouse' || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -26,21 +26,20 @@ function onPress(target, act) {
   });
 }
 addEventListener('pointerdown', () => { pressed = false; }, true);
-addEventListener('pointerup', () => setTimeout(() => { pressed = false; })); // no click follows when it came up elsewhere
 addEventListener('mousedown', (event) => { if (pressed) event.preventDefault(); }, true); // it would take the focus away again
 addEventListener('click', (event) => {
-  if (!pressed) return;
+  if (!pressed || !event.detail) return; // a key and voice control click without a press
   pressed = false;
   event.preventDefault();
   event.stopPropagation();
 }, true);
 
 const copies = [];
-const ready = (image) => image.complete && image.naturalWidth > 0;
 function load(n) {
   if (copies[n]) return copies[n];
   const copy = copies[n] = Object.assign(new Image(), { src: links[n].href });
-  copy.decode().catch(() => { delete copies[n]; }); // unpacked too, so that nothing waits at the click; a failed one is tried again
+  // Unpacked too, so that nothing waits at the click: Safari shows nothing before that. A failed one is tried again.
+  copy.decode().then(() => { copy.unpacked = true; }, () => { delete copies[n]; });
   return copy;
 }
 
@@ -52,7 +51,6 @@ const long = 180, sharp = .58;
 let moves = [];
 function arrive() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (!ready(copies[now]) && !ready(links[now].querySelector('img'))) return; // three layers without a picture are black
   const size = Math.sqrt(frame.offsetWidth * frame.offsetHeight);
   frame.className = 'soft';
   moves = [...frame.querySelectorAll('i')].flatMap((layer, i) => [
@@ -100,9 +98,9 @@ function show(n) {
   back.hidden = !links[n].previousElementSibling;
   on.hidden = !links[n].nextElementSibling;
   if (focused.hidden) shut.focus();
-  if (!ready(copy) && !ready(small)) large.removeAttribute('src'); // an empty place, never the picture before
-  hang(ready(copy) ? copy : small); // the small copy stands in until the large one is there
-  if (!ready(copy)) copy.decode().then(() => { if (now === n) hang(copy); }, () => {});
+  if (!copy.unpacked && !(small.complete && small.naturalWidth)) large.removeAttribute('src'); // an empty place, never the picture before
+  hang(copy.unpacked ? copy : small); // the small copy stands in until the large one is there
+  if (!copy.unpacked) copy.decode().then(() => { if (now === n) hang(copy); }, () => {});
   if (links[n + 1]) load(n + 1);
 }
 
