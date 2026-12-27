@@ -538,32 +538,12 @@
     const inward = (x, y) => 1 - Math.min(1, Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / 1.25); // 0 at the edge of the window, 1 in its middle
     const nearby = (x, y) => 1 - Math.min(1, Math.hypot(x - R0 + 18, y - FS) / (.886 * W)); // 1 at the signature
 
-    // ---- the pieces and words of the page: a glimmer, at most three times, from the edge to the middle; then each opens in one of four ways
     const flicker = (from) => { const at = [from]; for (let i = Math.floor(rnd() * 3); i > 0; i--) { const on = .02 + rnd() * .05, off = .025 + rnd() * .07; at.push(at.at(-1) + on, at.at(-1) + on + off); } return at; };
     const lit = (at, t) => at.filter((v) => t >= v).length % 2 === 1;
     // Where a page was there before, it goes as lamps go out: off, on again once or twice, weaker each time, then off; in about the
     // order in which it came, from the edge to the middle, and the signature last.
     const dying = (from) => { const at = [from]; for (let i = 1 + Math.floor(rnd() * 2); i > 0; i--) { const off = .02 + rnd() * .03, on = .02 + rnd() * .035; at.push(at.at(-1) + off, at.at(-1) + off + on); } return at; };
     const left = (at, t) => { const turns = at.filter((v) => t >= v).length; return turns % 2 ? 0 : .6 ** (turns / 2); };
-    const real = [...document.querySelectorAll(REAL)].map((node) => {
-      const box = node.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2, at = flicker(.86 + .5 * inward(x, y) + .2 * rnd()), long = .1 + .12 * rnd();
-      return { node, at, long, x, y, way: box.height < 26 || box.width < 26 ? 2 : Math.floor(rnd() * 4), last: at.at(-1), end: at.at(-1) + long, off: again && dying(.26 * inward(x, y) + .12 * rnd() - AWAY) };
-    });
-    const come = ({ node, at, long, way, last, end: whole, off }, t) => {
-      const { style } = node;
-      if (again && t < off.at(-1)) { style.opacity = left(off, t); return; }
-      if (t >= whole) { style.opacity = 1; style.clipPath = ''; style.pointerEvents = node.matches('.piece:not(.album)') && !node.querySelector('img').complete ? '' : 'auto'; return; } // no picture there yet: nothing to press
-      if (t < last) {
-        if (node.matches('.apart')) node.classList.remove('apart'); // the name comes back as it was at first; it is dark now
-        style.opacity = lit(at, t) ? .45 : 0;
-        return;
-      }
-      const p = cubic(clip((t - last) / long)), side = `${f2(50 * (1 - p))}%`;
-      style.opacity = .45 + .55 * p;
-      style.clipPath = way === 1 ? `inset(${side} -9px ${p > .98 ? '-9px' : side} -9px)` : way === 2 ? `inset(-9px ${f2(100 * (1 - p))}% -9px -9px)` : way === 3 ? `inset(-9px ${side} -9px ${side})` : '';
-    };
-    const closest = (x, y) => real.reduce((a, b) => Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a);
-
     pace(written);
     const pen = strokes.map(({ from, long }) => [WRITE[0] + (WRITE[1] - WRITE[0]) * from, (WRITE[1] - WRITE[0]) * long]);
 
@@ -594,31 +574,64 @@
       const [a, b] = [from * way.at(-1), to * way.at(-1)];
       return path([spot(points, way, a), ...points.filter((_, i) => way[i] > a && way[i] < b), spot(points, way, b)]);
     };
-    const still = parts.filter((e) => e.part !== 'view' || e.words).map((e) => {
+    const still = parts.filter((e) => e.part !== 'view' || e.words);
+    for (const e of still) {
       const centre = e.words ? [e.x, e.y] : [0, 1].map((i) => (e.points[0][i] + e.points.at(-1)[i]) / 2), [from, long, ease = quint] = begin(e, centre), own = e.part === 'laid' || e.part === 'big';
       Object.assign(e, { from: (from + (own ? 0 : .2 * rnd())) * DRAWN, long: Math.max(.07, long * DRAWN * (own ? 1 : .9 + .9 * rnd())), ease });
-      const middle = e.words ? centre : [0, 1].map((i) => e.points.reduce((a, p) => a + p[i], 0) / e.points.length), near = nearby(...middle);
-      [e.go, e.gone] = [1.34 + .52 * near ** 1.3 + .07 * rnd(), .2 + .14 * rnd()]; // it goes as it came, what is nearest to the signature last
-      if (['big', 'ink', 'laid'].includes(e.part)) [e.go, e.gone] = [1.36 + .4 * middle[0] / W + .07 * rnd(), .24];
-      if (e.part === 'view') [e.go, e.gone] = [1.42, .2];
-      if (e.part === 'piece') [e.go, e.gone] = [closest(...(e.words ? [e.x + 20, e.y - 30] : middle)).end - .02 + .05 * rnd(), .16]; // the frame of a piece, as soon as it stands
+      e.middle = e.words ? centre : [0, 1].map((i) => e.points.reduce((a, p) => a + p[i], 0) / e.points.length);
+    }
+
+    // ---- the pieces and words of the page: a glimmer, at most three times, then each opens in one of four ways
+    const real = [...document.querySelectorAll(REAL)].map((node) => {
+      const box = node.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2, long = .1 + .12 * rnd();
+      const own = still.filter((e) => e.part === 'piece' && !e.words && !e.dash && Math.abs(e.middle[0] - x) < box.width / 2 && Math.abs(e.middle[1] - y) < box.height / 2).map((e) => e.from + e.long);
+      const at = flicker(own.length ? Math.max(...own) + .09 + .1 * rnd() : .5 + .4 * inward(x, y) + .2 * rnd()); // as soon as its own square is drawn, while others are still on their way
+      return { node, file: node.matches('.piece:not(.album)') && node.querySelector('img'), late: 0, at, long, x, y, way: box.height < 26 || box.width < 26 ? 2 : Math.floor(rnd() * 4), last: at.at(-1), end: at.at(-1) + long, off: again && dying(.26 * inward(x, y) + .12 * rnd() - AWAY) };
+    });
+    const come = (one, t) => {
+      const { node, file, at, long, way, last, end: whole, off } = one, { style } = node;
+      if (again && t < off.at(-1)) { style.opacity = left(off, t); return; }
+      if (file && !file.complete && waited < 2.5) one.late = Math.max(one.late, t - at[0] + .001); // its picture is still on its way: it comes when it is there
+      t -= one.late;
+      if (t >= whole) { style.opacity = 1; style.clipPath = ''; style.pointerEvents = file && !file.complete ? '' : 'auto'; return; } // no picture there yet: nothing to press
+      if (t < last) {
+        if (node.matches('.apart')) node.classList.remove('apart'); // the name comes back as it was at first; it is dark now
+        style.opacity = lit(at, t) ? .45 : 0;
+        return;
+      }
+      const p = cubic(clip((t - last) / long)), side = `${f2(50 * (1 - p))}%`;
+      style.opacity = .45 + .55 * p;
+      style.clipPath = way === 1 ? `inset(${side} -9px ${p > .98 ? '-9px' : side} -9px)` : way === 2 ? `inset(-9px ${f2(100 * (1 - p))}% -9px -9px)` : way === 3 ? `inset(-9px ${side} -9px ${side})` : '';
+    };
+    const closest = (x, y) => real.reduce((a, b) => Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a);
+
+    // ---- when each part goes
+    for (const e of still) {
+      const { middle } = e, near = nearby(...middle);
+      [e.go, e.gone] = [.99 + .52 * near ** 1.3 + .07 * rnd(), .2 + .14 * rnd()]; // it goes as it came, what is nearest to the signature last
+      if (['big', 'ink', 'laid'].includes(e.part)) [e.go, e.gone] = [1.01 + .4 * middle[0] / W + .07 * rnd(), .24];
+      if (e.part === 'view') [e.go, e.gone] = [1.2, .2];
+      if (e.part === 'piece') { // the frame of a piece, as soon as it stands
+        e.by = closest(...(e.words ? [e.x + 20, e.y - 30] : middle));
+        [e.go, e.gone] = [Math.max(e.from + e.long, e.by.end) - .02 + .05 * rnd(), .16];
+      }
       if (e.words) {
         // on a field of the ground, so that no line runs through a letter; not a rim around each letter, which Safari lays over the one before
         e.node = make('g', { transform: e.turn ? `rotate(${e.turn} ${e.x} ${e.y})` : '' }, layers.notes);
         e.field = make('rect', { x: f2(e.left - 2), y: f2(e.up ?? e.y - .7 * e.z - 2), width: f2(e.width + 4), height: f2((e.down ?? e.y + 2) - (e.up ?? e.y - .7 * e.z - 2)), rx: 2 }, e.node);
         e.text = make('text', { x: f2(e.x), y: f2(e.y), 'font-size': f2(e.z), 'text-anchor': e.at }, e.node);
         e.digits = /^\d*\.?\d+$/.test(e.words) ? (e.words.split('.')[1] ?? '').length : -1;
+        e.go = Math.max(e.go, e.from + e.long + .08); // no note goes before it is written
         e.flicker = flicker(e.from); e.typed = e.at === 'start' && e.digits < 0 && rnd() < .7;
-        return e;
+        continue;
       }
       e.node = make('path', { class: e.c, 'stroke-width': e.w, 'stroke-dasharray': e.dash }, layers[e.layer]);
       e.way = travelled(e.points);
       const [p, q] = [e.points[0], e.points.at(-1)], length = e.way.at(-1), to = ([x, y]) => e.frame ? 0 : clip(((x - p[0]) * (q[0] - p[0]) + (y - p[1]) * (q[1] - p[1])) / (length * length || 1));
       if (e.bar && e.part !== 'laid') { e.ease = spring; e.long = Math.max(.3, e.long * 1.5); }
-      Object.assign(e, { middle: to([W / 2, H / 2]), aim: to([R0 - 18, FS]), kind: Math.floor(rnd() * 3), turn: Math.floor(rnd() * 4), wave: (p[0] + p[1]) / 60 });
-      if (e.great) [e.go, e.gone] = [1.62 + .1 * rnd(), .42]; // the great lines end where they stand
-      return e;
-    });
+      Object.assign(e, { half: to([W / 2, H / 2]), aim: to([R0 - 18, FS]), kind: Math.floor(rnd() * 3), turn: Math.floor(rnd() * 4), wave: (p[0] + p[1]) / 60 });
+      if (e.great) [e.go, e.gone] = [1.27 + .1 * rnd(), .42]; // the great lines end where they stand
+    }
     const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     const frame = ({ points: [a, , c], kind, turn }, p) => { // three ways to draw a frame, each from a little larger
       const more = 1 + .22 * (1 - p), x = (a[0] + c[0]) / 2, y = (a[1] + c[1]) / 2, w = (c[0] - a[0]) / 2 * more, h = (c[1] - a[1]) / 2 * more;
@@ -632,14 +645,15 @@
     const red = make('g', { class: 'ink' }, svg), white = small(svg, { hang, R0, YC, Z });
     if (!large) red.style.display = 'none';
     layers.ink.prepend(red);
-    const out = () => { const at = [1.46 + .34 * rnd()]; for (let i = 1 + Math.floor(rnd() * 2); i > 0; i--) { const off = .025 + rnd() * .05, on = .03 + rnd() * .07; at.push(at.at(-1) + off, at.at(-1) + off + on); } return at; };
-    const glow = ({ out: at }, t) => t >= at.at(-1) ? 1 - cubic(clip((t - at.at(-1)) / .11)) : lit(at, t) ? .18 : 1;
-    for (const one of written) {
-      one.out = out(); one.off = again && dying(-.12 + .1 * rnd());
+    // The red one goes stroke by stroke, by chance; only every fifth blinks before that, once and not quite off, or all of it would tremble.
+    const out = (i) => { const blinks = i % 5 === 2, at = [1.11 + (blinks ? .2 : .34) * rnd()]; if (blinks) at.push(at[0] + .04 + .02 * rnd(), at[0] + .1 + .04 * rnd()); return at; };
+    const glow = ({ out: at }, t) => t >= at.at(-1) ? 1 - soft(clip((t - at.at(-1)) / .16)) : lit(at, t) ? .45 : 1;
+    for (const [i, one] of written.entries()) {
+      one.out = out(i); one.off = again && dying(-.12 + .1 * rnd());
       [one.red, one.white] = [red, white].map((into) => inked(one, name, into));
     }
     // The white one begins while the red is still going, so that half of it is left to write when everything else has ended.
-    const LAST = Math.max(...still.map(({ go, gone }) => go + gone), ...real.map((one) => one.end), ...written.map((one) => one.out.at(-1) + .11)) - SIGNED / 2, END = LAST + SIGNED + .03;
+    const LAST = Math.max(...still.map(({ go, gone }) => go + gone), ...real.map((one) => one.end), ...written.map((one) => one.out.at(-1) + .16)) - SIGNED / 2, END = LAST + SIGNED + .03;
     // ---- the small wall: at first it lies exactly on the page, then it shrinks along the right edge
     const tiny = view && make('g', {}, svg), wall = parts.filter((e) => e.part === 'view' && !e.words);
     if (view) {
@@ -649,20 +663,21 @@
     }
 
     function render(t, clock) { // everything as it is at one moment; nothing is remembered but what is already on the screen
-      for (const one of real) come(one, t);
+      for (const one of real) come(one, t + waited);
       for (const e of still) {
-        const x = clip((t - e.from) / e.long), p = e.ease(x), y = clip((t - e.go) / e.gone), q = both(y), none = t < e.from || y >= 1 || (!e.words && x <= 0);
+        const at = e.by ? t + waited : t; // the works and their squares go on while the rest waits for a picture
+        const x = clip((at - e.from) / e.long), p = e.ease(x), y = clip((at - e.go - (e.by?.late ?? 0)) / e.gone), q = both(y), none = at < e.from || y >= 1 || (!e.words && x <= 0);
         hide(e.node, none);
         if (none) continue;
         if (e.words) {
           const now = e.typed && x < 1 ? e.words.slice(0, Math.ceil(e.words.length * (1 - (1 - x) ** 2))) : e.digits >= 0 && p < 1 ? (e.words * p).toFixed(e.digits).padStart(e.words.length, '0').slice(-e.words.length) : e.words;
           if (e.now !== now) { e.text.textContent = e.now = now; if (e.typed) e.field.setAttribute('width', f2(e.width * now.length / e.words.length + 4)); }
-          const light = (e.typed || e.digits >= 0 ? clip((t - e.from) / .06) : lit(e.flicker, t) ? clip(.4 + (t - e.flicker.at(-1)) / .12) : 0) * (1 - cubic(y));
+          const light = (e.typed || e.digits >= 0 ? clip((at - e.from) / .06) : lit(e.flicker, at) ? clip(.4 + (at - e.flicker.at(-1)) / .12) : 0) * (1 - cubic(y));
           if (e.light !== light) e.node.setAttribute('opacity', (e.light = light).toFixed(3));
           continue;
         }
         if (e.dash) e.node.setAttribute('stroke-dashoffset', f2(-26 * clock)); // dashes never stand still
-        const { middle: m, aim } = e, live = e.bar ? 1 + .035 * Math.sin(clock * 13 - e.wave) * clip((t - e.from) / .4) : 1;
+        const { half: m, aim } = e, live = e.bar ? 1 + .035 * Math.sin(clock * 13 - e.wave) * clip((at - e.from) / .4) : 1;
         e.node.setAttribute('d', e.bar ? cut(e.points, e.way, 0, Math.max(.001, p * live * (1 - q)))
           : e.great && y > 0 ? cut(e.points, e.way, soft(y), 1)
           : e.frame && p < 1 ? frame(e, p)
@@ -674,13 +689,14 @@
       const first = (t / DRAWN - WRITE[0]) / (WRITE[1] - WRITE[0]), last = clip((t - LAST) / SIGNED);
       for (const one of written) { write(one, one.red, reached(one, first), glow(one, t)); again && t < .3 ? write(one, one.white, 1, left(one.off, t)) : write(one, one.white, reached(one, last), 1); }
       if (view) {
-        const small = both(clip((t - .55) / .5)), k = Math.exp(Math.log(view.k) * small), top = view.y * (1 - k) / (1 - view.k), none = t < .55 || t >= 1.62;
+        const small = both(clip((t - .55) / .5)), k = Math.exp(Math.log(view.k) * small), top = view.y * (1 - k) / (1 - view.k), none = t < .55 || t >= 1.4;
         hide(tiny, none); hide(tiny.name, small < .6);
-        if (!none) { tiny.setAttribute('transform', `translate(${R0 - R0 * k - view.x / view.k * k} ${top - view.y / view.k * k}) scale(${k / view.k})`); tiny.setAttribute('opacity', ((.3 + .7 * small ** 3) * (1 - cubic(clip((t - 1.44) / .18)))).toFixed(3)); }
+        if (!none) { tiny.setAttribute('transform', `translate(${R0 - R0 * k - view.x / view.k * k} ${top - view.y / view.k * k}) scale(${k / view.k})`); tiny.setAttribute('opacity', ((.3 + .7 * small ** 3) * (1 - cubic(clip((t - 1.22) / .18)))).toFixed(3)); }
       }
     }
 
-    // ---- the clock: no jump after a slow moment, and it waits a little for works that are not loaded yet, while the drawing stays alive
+    // ---- the clock: no jump after a slow moment, and before anything goes it waits a little for works that are not loaded yet;
+    // the drawing stays alive, and every work that is there comes in its turn
     const files = [...document.querySelectorAll('.piece:not(.album) img')].filter((file) => file.getBoundingClientRect().top < innerHeight);
     let t = again ? -AWAY : 0, clock = 0, waited = 0, before;
     render(t, 0);
