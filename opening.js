@@ -470,7 +470,7 @@
       one.up = Math.min(up, (met(up) ?? Infinity) - 2); one.down = Math.max(down, (met(down) ?? 0) + 2);
     }
 
-    return { W, H, large, hang: `translate(${onto(SX)} 0) scale(${fit} 1) translate(${-SX} 0)`, L0, R0, YC, Z, BL, FS, YB, XB, BOT, lower, parts, strokes, dots, written, view, name: `translate(${BL} ${FB}) scale(${Z * UNIT}) translate(0 -${FOOT})` };
+    return { W, H, large, hang: `translate(${onto(SX)} 0) scale(${fit} 1) translate(${-SX} 0)`, L0, R0, YC, Z, BL, FS, MX: (SX + SR) / 2, YB, XB, BOT, lower, parts, strokes, dots, written, view, name: `translate(${BL} ${FB}) scale(${Z * UNIT}) translate(0 -${FOOT})` };
   }
 
   // ------------------------------------------------------------------------------------------------------------ how it is written
@@ -527,7 +527,7 @@
   };
 
   // ------------------------------------------------------------------------------------------------------------ how it moves
-  function play({ W, H, large, hang, L0, R0, YC, Z, BL, FS, YB, XB, BOT, lower, parts, strokes, dots, written, view, name }, run) {
+  function play({ W, H, large, hang, L0, R0, YC, Z, BL, FS, MX, YB, XB, BOT, lower, parts, strokes, dots, written, view, name }, run) {
     const { over, again, end, svg } = run;
     const DRAWN = .36, WRITE = [1.05, 3.1], HOLD = .84, AWAY = .4; // seconds; the first two in their own time, which runs faster; the last: how long before the drawing a page that was there begins to go
     const layers = Object.fromEntries(['under', 'lines', 'notes', 'ink'].map((key) => [key, make('g', {}, svg)]));
@@ -536,7 +536,7 @@
     const quint = (p) => 1 - (1 - p) ** 5, cubic = (p) => 1 - (1 - p) ** 3, both = (p) => p < .5 ? 16 * p ** 5 : 1 - (2 - 2 * p) ** 5 / 2;
     const soft = (p) => p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, spring = (p) => p >= 1 ? 1 : 1 - Math.exp(-6.2 * p) * Math.cos(7.5 * p);
     const inward = (x, y) => 1 - Math.min(1, Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / 1.25); // 0 at the edge of the window, 1 in its middle
-    const nearby = (x, y) => 1 - Math.min(1, Math.hypot(x - R0 + 18, y - FS) / (.886 * W)); // 1 at the signature
+    const nearby = (x, y) => 1 - Math.min(1, Math.hypot(x - MX, y - FS) / (.886 * W)); // 1 in the middle of the signature
 
     const flicker = (from) => { const at = [from]; for (let i = Math.floor(rnd() * 3); i > 0; i--) { const on = .02 + rnd() * .05, off = .025 + rnd() * .07; at.push(at.at(-1) + on, at.at(-1) + on + off); } return at; };
     const lit = (at, t) => at.filter((v) => t >= v).length % 2 === 1;
@@ -583,7 +583,7 @@
 
     // ---- the pieces and words of the page: a glimmer, at most three times, then each opens in one of four ways
     const real = [...document.querySelectorAll(REAL)].map((node) => {
-      const box = node.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2, long = .1 + .12 * rnd();
+      const box = node.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + scrollY + box.height / 2, long = .1 + .12 * rnd(); // on the page, as the drawing is, not in the window
       const own = still.filter((e) => e.part === 'piece' && !e.words && !e.dash && Math.abs(e.middle[0] - x) < box.width / 2 && Math.abs(e.middle[1] - y) < box.height / 2).map((e) => e.from + e.long);
       const at = flicker(own.length ? Math.max(...own) + .09 + .1 * rnd() : .5 + .4 * inward(x, y) + .2 * rnd()); // as soon as its own square is drawn, while others are still on their way
       return { node, file: node.matches('.piece:not(.album)') && node.querySelector('img'), late: 0, at, long, x, y, way: box.height < 26 || box.width < 26 ? 2 : Math.floor(rnd() * 4), last: at.at(-1), end: at.at(-1) + long, off: again && dying(.26 * inward(x, y) + .12 * rnd() - AWAY) };
@@ -629,9 +629,16 @@
       e.way = travelled(e.points);
       const [p, q] = [e.points[0], e.points.at(-1)], length = e.way.at(-1), to = ([x, y]) => e.frame ? 0 : clip(((x - p[0]) * (q[0] - p[0]) + (y - p[1]) * (q[1] - p[1])) / (length * length || 1));
       if (e.bar && e.part !== 'laid') { e.ease = spring; e.long = Math.max(.3, e.long * 1.5); }
-      Object.assign(e, { half: to([W / 2, H / 2]), aim: to([R0 - 18, FS]), kind: Math.floor(rnd() * 3), turn: Math.floor(rnd() * 4), wave: (p[0] + p[1]) / 60 });
-      if (e.great) [e.go, e.gone] = [1.27 + .1 * rnd(), .42]; // the great lines end where they stand
+      Object.assign(e, { half: to([W / 2, H / 2]), aim: to([MX, FS]), kind: Math.floor(rnd() * 3), turn: Math.floor(rnd() * 4), wave: (p[0] + p[1]) / 60 });
+      if (e.great) [e.go, e.gone] = [e.part === 'big' ? 1.2 : p[0] === q[0] ? 1.26 : 1.37, .42]; // the great lines stay where they stand, and the one through the white signature is the last
     }
+    // A great line grows shorter from both ends, until it is gone in the middle of the white signature, or above or below it. It may
+    // consist of several parts, which go as if they were one.
+    const shorter = ({ points: [a, b], way }, p) => {
+      const i = +(a[0] === b[0]), whole = [W, H][i], aim = [MX, FS][i], share = (v) => clip((v - a[i]) / (b[i] - a[i]));
+      const [from, to] = [share(aim * p), share(whole - (whole - aim) * p)];
+      return from < to ? cut([a, b], way, from, to) : '';
+    };
     const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     const frame = ({ points: [a, , c], kind, turn }, p) => { // three ways to draw a frame, each from a little larger
       const more = 1 + .22 * (1 - p), x = (a[0] + c[0]) / 2, y = (a[1] + c[1]) / 2, w = (c[0] - a[0]) / 2 * more, h = (c[1] - a[1]) / 2 * more;
@@ -663,9 +670,9 @@
     }
 
     function render(t, clock) { // everything as it is at one moment; nothing is remembered but what is already on the screen
-      for (const one of real) come(one, t + waited);
+      for (const one of real) come(one, t + ahead);
       for (const e of still) {
-        const at = e.by ? t + waited : t; // the works and their squares go on while the rest waits for a picture
+        const at = e.by ? t + ahead : t; // the works and their squares go on while the rest waits for a picture
         const x = clip((at - e.from) / e.long), p = e.ease(x), y = clip((at - e.go - (e.by?.late ?? 0)) / e.gone), q = both(y), none = at < e.from || y >= 1 || (!e.words && x <= 0);
         hide(e.node, none);
         if (none) continue;
@@ -679,7 +686,7 @@
         if (e.dash) e.node.setAttribute('stroke-dashoffset', f2(-26 * clock)); // dashes never stand still
         const { half: m, aim } = e, live = e.bar ? 1 + .035 * Math.sin(clock * 13 - e.wave) * clip((at - e.from) / .4) : 1;
         e.node.setAttribute('d', e.bar ? cut(e.points, e.way, 0, Math.max(.001, p * live * (1 - q)))
-          : e.great && y > 0 ? cut(e.points, e.way, soft(y), 1)
+          : e.great && y > 0 ? shorter(e, soft(y))
           : e.frame && p < 1 ? frame(e, p)
           : q > 0 ? cut(e.points, e.way, aim * q, 1 - (1 - aim) * q)
           : e.part === 'window' && p < 1 && m > 0 && m < 1 ? cut(e.points, e.way, 0, m * p) + cut(e.points, e.way, 1 - (1 - m) * p, 1)
@@ -698,14 +705,14 @@
     // ---- the clock: no jump after a slow moment, and before anything goes it waits a little for works that are not loaded yet;
     // the drawing stays alive, and every work that is there comes in its turn
     const files = [...document.querySelectorAll('.piece:not(.album) img')].filter((file) => file.getBoundingClientRect().top < innerHeight);
-    let t = again ? -AWAY : 0, clock = 0, waited = 0, before;
+    let t = again ? -AWAY : 0, clock = 0, waited = 0, ahead = 0, before; // ahead: how far the works went on in that time, without a jump either
     render(t, 0);
     requestAnimationFrame(function next(now) {
       if (over.signal.aborted) return;
       const real = Math.max(0, now - (before ?? now)) / 1000, passed = Math.min(.04, real);
       before = now; clock += passed;
       if (t <= HOLD && t + passed > HOLD) seen(); // the drawing is there: whoever leaves now does not get it again
-      if (t + passed > HOLD && t <= HOLD && waited < 2.5 && files.some((file) => !file.complete)) waited += real; else t += passed;
+      if (t + passed > HOLD && t <= HOLD && waited < 2.5 && files.some((file) => !file.complete)) { waited += real; ahead += passed; } else t += passed;
       if (!run.shown && elsewhere()) return end();
       run.shown ||= t > 0;
       if (t >= END) { end(); dim(); return; }
