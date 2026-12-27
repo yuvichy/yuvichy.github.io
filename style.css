@@ -130,7 +130,7 @@ footer b { color: var(--uv, inherit); } /* in the name, U and V stay where they 
 footer i { left: calc(-1 * var(--apart, 0em)); }
 footer b + i { left: var(--apart, 0em); }
 footer div > span::after { position: absolute; inset: 0 calc(-1 * var(--apart, 0em)); }
-footer .apart::after { content: ""; } /* the letters that moved away can be pressed too */
+footer div > span:is(.apart, :hover)::after { content: ""; } /* the letters that moved away belong to it too */
 @media (pointer: coarse) { footer div > span::after { content: ""; inset: -.6rem calc(-.6rem - var(--apart, 0em)) 0; } } /* a larger place to tap */
 
 /* The pointer of a mouse is a small dot in the opposite colour of whatever lies under it. The script moves it. Whoever asked
