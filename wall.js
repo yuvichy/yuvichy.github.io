@@ -5,7 +5,6 @@ const dialog = document.querySelector('dialog');
 const frame = dialog.querySelector('figure');
 const large = frame.querySelector('img');
 const [shut, back, on] = dialog.querySelectorAll('button');
-const count = dialog.querySelector('p');
 const said = dialog.querySelector('output'); // for screen readers
 let now = 0; // the picture that is open, or was last
 
@@ -50,14 +49,6 @@ function leave() {
   links[now].parentElement.firstElementChild.focus();
 }
 
-function roman(number) {
-  let text = '';
-  for (const [sign, value] of Object.entries({ c: 100, xc: 90, l: 50, xl: 40, x: 10, ix: 9, v: 5, iv: 4, i: 1 })) {
-    for (; number >= value; number -= value) text += sign;
-  }
-  return text;
-}
-
 function show(n) {
   if (!links[n]) return;
   now = n;
@@ -66,9 +57,8 @@ function show(n) {
   frame.style.setProperty('--shape', width / height);
   frame.style.setProperty('--file', `${width}px`);
   large.alt = small.alt;
-  const album = [...links[n].parentElement.children], place = album.indexOf(links[n]) + 1;
-  count.textContent = album.length > 1 ? roman(album.length) : '';
-  said.value = album.length > 1 ? `${small.alt}, ${place} of ${album.length}` : small.alt;
+  const album = [...links[n].parentElement.children];
+  said.value = album.length > 1 ? `${small.alt}, ${album.indexOf(links[n]) + 1} of ${album.length}` : small.alt;
   // The arrows stay inside an album. One that has nowhere to go is not there.
   const focused = document.activeElement;
   back.hidden = !links[n].previousElementSibling;
@@ -97,7 +87,7 @@ onPress(dialog, (event) => {
   const level = Math.abs(y - innerHeight / 2) < air / 2, inAlbum = !(back.hidden && on.hidden);
   const inside = frame.contains(target) || (x > air && y > low && x < innerWidth - air && y < innerHeight - low);
   if (target === back) show(now - 1);
-  else if (target === on || (target !== shut && target !== count && inside && !on.hidden)) show(now + 1);
+  else if (target === on || (target !== shut && inside && !on.hidden)) show(now + 1);
   else if (inAlbum && level && !inside) return; // where an arrow was a moment ago
   else { leave(); note(event); }
 });

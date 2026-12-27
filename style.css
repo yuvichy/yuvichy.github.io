@@ -4,7 +4,7 @@
 * { box-sizing: border-box; margin: 0; }
 html {
   background: #fff; color-scheme: only light; --page: 100vh; -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; /* else a phone held sideways enlarges the name */
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; /* else a phone held sideways enlarges words */
 }
 @supports (height: 100dvh) { html { --page: 100dvh; } }
 body { container-type: inline-size; } /* its width is the page without a scrollbar */
@@ -68,8 +68,9 @@ h1, .album {
 span { display: block; margin-right: -.1em; } /* no spacing after the last letter */
 span::before { content: ""; display: inline-block; height: 1.55em; }
 
-/* The name ends on the right edge and closes the rectangle. */
-h1 { flex: 1; align-self: end; text-align: right; padding: 0 calc(var(--inset) - .05em) calc(var(--size) / 2) 0; }
+/* The signature ends on the right edge, stands on the lower one like the words, and closes the rectangle. */
+h1 { flex: 1; align-self: end; text-align: right; padding: 0 var(--inset) calc(var(--size) / 2) 0; }
+h1 img { display: block; height: calc(.6 * var(--size)); width: auto; margin-left: auto; }
 
 /* An album is its word, in the place of a square piece. */
 .album a:first-child {
@@ -119,11 +120,4 @@ button + button::before, figure + button::before {
   transform: translateX(-2px) rotate(45deg);
 }
 button + button::before { transform: translateX(2px) rotate(-135deg); }
-/* How many pieces an album holds: the counterpart of the X, as far from its corner as that is from its own. In a low window or
-   with large letters it moves down a little, so that it stays in the white that every picture leaves free. */
-dialog p {
-  position: absolute; right: calc(var(--air) / 2 - .32em); margin: 0; user-select: none;
-  bottom: clamp(0px, var(--low) - 1em, var(--air) / 2 - .5em);
-  font: 400 .875rem/1 "Routed Gothic", "Helvetica Neue", Arial, sans-serif; color: #333;
-}
 output { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* only spoken */
