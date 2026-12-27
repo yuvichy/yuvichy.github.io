@@ -129,13 +129,14 @@ onPress(document.querySelector('footer button'), (event) => {
 
 // A click on the address copies it, and says so beside it. Where a browser forbids that, a letter to it opens instead.
 const mail = document.querySelector('footer a'), told = document.querySelector('footer output');
+if (navigator.clipboard) mail.setAttribute('aria-description', 'Copies the address'); // for screen readers: it looks like a link
 let silence;
 mail.addEventListener('click', async (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (event.detail > 1 || event.detail && last.by === dialog && again(event)) return; // the rest of a double click, here or on a piece
   try { await navigator.clipboard.writeText(mail.href.replace('mailto:', '')); } catch { location.href = mail.href; return; }
-  told.value = 'Copied';
+  told.value = 'Copied :)';
   clearTimeout(silence);
   silence = setTimeout(() => { told.value = ''; }, 1500);
 });
@@ -147,6 +148,7 @@ function carry() {
   if (page.classList.contains('pointed')) (dialog.open ? dialog : page).append(dot);
 }
 addEventListener('pointermove', ({ pointerType, clientX, clientY }) => {
+  page.classList.remove('still');
   if (pointerType !== 'mouse') return lose();
   const [x, y] = [clientX, clientY].map((at) => Math.round(at * devicePixelRatio) / devicePixelRatio); // whole pixels: sharp
   dot.style.transform = `translate(${x}px, ${y}px)`;
@@ -167,7 +169,10 @@ addEventListener('pointerdown', () => mouse(true));
 addEventListener('keydown', (event) => {
   if (event.repeat && event.key === 'Enter') return event.preventDefault(); // held down, it counts once
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-  if (/^(Tab|Enter)$/.test(event.key) || (step && !dialog.open)) mouse(false);
+  if (/^(Tab|Enter)$/.test(event.key) || (step && !dialog.open)) {
+    mouse(false);
+    page.classList.add('still'); // until the pointer moves again
+  }
   if (!step || event.metaKey || event.ctrlKey || event.altKey) return;
   event.preventDefault();
   if (dialog.open) return show(now + step);

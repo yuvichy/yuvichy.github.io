@@ -115,7 +115,7 @@ footer button::after { inset: 0 -.6rem -1rem; }
 /* Under the pointer, or reached with the keyboard, a word turns to the full white. */
 :is(.album a, footer a, button):active, html:not(.mouse) :is(.album a, footer a, button):focus-visible { color: var(--ink); }
 @media (hover: hover) {
-  :is(.album a, footer a, button):hover, footer span:hover b { color: var(--ink); }
+  html:not(.still) :is(.album a, footer a, button):hover, footer span:hover b { color: var(--ink); } /* not under a pointer left lying while keys are used */
   footer span:hover i { left: -1.6em; } /* in the name, U and V stay where they are; the rest makes room on both sides */
   footer span:hover b + i { left: 1.6em; }
 }
