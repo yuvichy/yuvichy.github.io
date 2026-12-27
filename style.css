@@ -194,3 +194,25 @@ dialog p {
   font: 400 min(.9375rem, var(--low))/1 "Apfel Grotezk", "Helvetica Neue", Arial, sans-serif; color: var(--word);
 }
 dialog output { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* only spoken */
+
+/* The opening: the drawing in red lies under the page and has gone when it is over. Until then a piece or a word is there when
+   opening.js says so, and cannot be pressed before. */
+@media screen { .opening :is(.piece, h1, footer div > span, footer p, footer button, footer > span) { opacity: 0; pointer-events: none; } }
+@media print { body > svg { display: none; } }
+body > svg {
+  --red: #ff2d20; --note: #ff4a3d; --dim: #a8241b; --pen: #fff;
+  position: absolute; z-index: -1; top: 0; left: 0; pointer-events: none; fill: none; stroke: var(--red);
+}
+@media (max-resolution: 1.4dppx) { body > svg { --thin: #b3261b; --dim: #741b14; } } /* a line cannot be thinner than a point of the screen, so it is fainter */
+.light body > svg { --red: #e0200f; --note: #c8180a; --dim: #eb9d96; --pen: #222; }
+@media (max-resolution: 1.4dppx) { .light body > svg { --thin: #ec6f63; --dim: #f4c4bf; } }
+body > svg .t { stroke: var(--thin, var(--red)); }
+body > svg .d { stroke: var(--dim); }
+body > svg rect { fill: var(--ground); stroke: none; }
+body > svg text {
+  font-family: "Apfel Grotezk", "Helvetica Neue", Arial, sans-serif; letter-spacing: .04em; font-variant-numeric: tabular-nums;
+  fill: var(--note); stroke: none;
+}
+body > svg .ink path { fill: var(--red); stroke: none; }
+body > svg .sign path { fill: var(--pen); stroke: none; }
+body > svg .ink[stroke-width] path { stroke: var(--red); } /* in the small wall it is so small that it needs a rim */
