@@ -18,6 +18,7 @@ main {
   --size: min(var(--fluid), var(--room));
   --cell: calc(var(--pitch) * var(--size));
   --inset: calc((var(--cell) - 1.42 * var(--size)) / 2); /* from the edge of a place to its widest picture */
+  --sign: calc(1.038 * var(--size)); /* the picture of the signature: its ink is as high as a square */
   width: calc(var(--across) * var(--cell)); min-height: var(--page); margin: auto;
   padding-block: max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2) 2vmin;
   display: flex; flex-wrap: wrap; align-content: start;
@@ -41,8 +42,9 @@ main {
     --inset: round(calc((var(--cell) - 1.42 * var(--size)) / 2), 1px);
     padding-top: round(down, max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2), 1px);
     margin-inline: max(0px, round(down, calc((100cqw - var(--across) * var(--cell)) / 2), 1px)) 0;
+    --sign: round(calc(1.038 * var(--size)), 2px);
     /* On a phone the white is narrower than the tail: the dot stays .3 of a size away from the edge of the screen. */
-    --tail: min(1.315 * var(--size), (100cqw - var(--across) * var(--cell)) / 2 + var(--inset) - .3 * var(--size));
+    --tail: round(min(1.266 * var(--sign), (100cqw - var(--across) * var(--cell)) / 2 + var(--inset) - .3 * var(--size)), 1px);
   }
   .piece img { height: round(calc(var(--size) * var(--tall)), 1px); }
 }
@@ -69,11 +71,13 @@ h1, .album {
 }
 span { display: block; margin-right: -.1em; } /* no spacing after the last letter */
 span::before { content: ""; display: inline-block; height: 1.55em; }
+@supports (width: round(1px, 2px)) { span::before { height: round(1.55em, 1px); } } /* else Chrome sets the letters half a pixel lower */
 
-/* The signature stands by its weight, not by its outline. Its long line runs on the lower edge, the line of the words, with
-   the loops below. Its last letter ends on the right edge; only the thin tail goes on into the white (--tail). */
+/* The signature stands by its weight, not by its outline. Its long line, level, runs on the lower edge, the line of the
+   words, with the loops below: it is exactly half the height of the picture (--sign, an even number of pixels), so it lies
+   on whole pixels at every size. The last letter ends on the right edge; only the thin tail goes on into the white (--tail). */
 h1 { flex: 1; align-self: end; text-align: right; padding: 0 var(--inset) calc(var(--size) / 2) 0; }
-h1 img { display: block; height: var(--size); width: auto; margin: 0 calc(-1 * var(--tail, 0px)) calc(-.517 * var(--size)) auto; }
+h1 img { display: block; height: var(--sign); width: auto; margin: 0 calc(-1 * var(--tail, 0px)) calc(var(--sign) / -2) auto; }
 
 /* An album is its word, in the place of a square piece. */
 .album a:first-child {
