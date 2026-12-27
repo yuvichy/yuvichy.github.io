@@ -116,4 +116,11 @@ button + button::before, figure + button::before {
   transform: translateX(-2px) rotate(45deg);
 }
 button + button::before { transform: translateX(2px) rotate(-135deg); }
+/* Where one is in an album: the counterpart of the X, as far from its corner as that is from its own. In a low window or
+   with large letters it moves down a little, so that it stays in the white that every picture leaves free. */
+dialog p {
+  position: absolute; right: calc(var(--air) / 2 - .32em); margin: 0; user-select: none;
+  bottom: clamp(0px, var(--low) - 1em, var(--air) / 2 - .5em);
+  font: 400 .875rem/1 "Routed Gothic", "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; color: #333;
+}
 output { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* only spoken */
