@@ -4,7 +4,7 @@
 // whoever holds the signature: then it is written over its grey, and with the last dot the opening begins again. Every number is
 // read from the page as it stands in this window.
 (() => {
-  const REAL = '.piece, footer div > span, footer p, footer button, footer > span', SIGNED = 1.84, HELD = 1.1; // seconds that the signature takes: in the opening, and while it is held
+  const REAL = '.piece, footer div > span, footer p, footer button, footer > span', PEN = 1.84, HELD = 1.1; // seconds that the signature takes: in the opening, but for its slower end, and while it is held
   const seen = () => { try { localStorage.opened = 1; } catch {} }; // some browsers forbid it
   const elsewhere = () => { try { return localStorage.opened && location.hash !== '#opening'; } catch {} }; // in another tab, while this one waited
   // At the end the signature has its full white for a moment more, then it slowly takes the grey of the words.
@@ -60,7 +60,7 @@
     svg.classList.add('held'); // it covers the grey, or the two would add up to bolder strokes
     pace(written);
     for (const one of written) one.white = inked(one, name, into);
-    const upto = (t) => { for (const one of written) write(one, one.white, reached(one, t / HELD), 1); };
+    const [reach, signed] = calm(written), upto = (t) => { for (const one of written) write(one, one.white, reached(one, reach(t / HELD * signed)), 1); };
     let t = 0, before;
     upto(t);
     return new Promise((done) => requestAnimationFrame(function next(now) {
@@ -511,15 +511,32 @@
     for (const one of written) { one.from /= sum; one.long /= sum; } // now in shares of the whole signature
     for (const one of written) if (one.a) one.way = travelled(one.mid);
   };
+  // The white signature ends calmly: over the last strokes the pen slows down to a third of its speed, it stops for a moment,
+  // and then it sets the last dot. Gives how much is written after so many seconds, and how many it takes in all.
+  const calm = (written) => {
+    const LAST = .13, SLOWER = .65, BREATH = .3, DOT = .2; // the first two in shares of the signature and of the speed, then seconds
+    const [stroke, dot] = written.slice(-2), to = stroke.from + stroke.long, from = to - LAST;
+    const set = (from - LAST / SLOWER * Math.log(1 - SLOWER)) * PEN + BREATH;
+    const reach = (t) => {
+      if (t >= set) return dot.from + dot.long * clip((t - set) / DOT);
+      return t / PEN < from ? t / PEN : Math.min(to, from + LAST / SLOWER * (1 - Math.exp(-SLOWER * (t / PEN - from) / LAST)));
+    };
+    return [reach, set + DOT];
+  };
   const small = (svg, { hang, R0, YC, Z }) => make('g', { class: 'sign', transform: `${hang} translate(${R0} ${YC}) scale(${1 / Z}) translate(${-R0} ${-YC})` }, svg); // where it belongs on the page
-  const inked = ({ path, a }, name, into) => ({ whole: make('path', { d: path, transform: name }, into), now: a && make('path', {}, into) });
+  const inked = ({ path, a, mid }, name, into) => ({ name, dot: !a && into.matches('.sign') && mid[0], whole: make('path', { d: path, transform: name }, into), now: a && make('path', {}, into) });
   const reached = ({ from, long }, done) => clip((done - from) / long + 1e-6); // so that the last one is finished in spite of rounding
   const outline = ({ a, b, way, time }, p) => { // a stroke as far as the pen has come
     const i = Math.max(1, time.findIndex((v) => v >= p)), to = way[i - 1] + (way[i] - way[i - 1]) * clip((p - time[i - 1]) / (time[i] - time[i - 1] || 1)), done = way.filter((v) => v < to).length;
     return `${path([...a.slice(0, done), spot(a, way, to), spot(b, way, to), ...b.slice(0, done).reverse()])}Z`;
   };
-  const write = (one, { whole, now }, p, light) => {
-    hide(whole, p < 1 || light <= 0);
+  const write = (one, { name, dot, whole, now }, p, light) => {
+    hide(whole, p < (dot ? .01 : 1) || light <= 0);
+    if (dot && whole.set !== p) { // a white dot grows from its middle while the pen is set down
+      const [x, y] = dot;
+      whole.setAttribute('transform', p < 1 ? `${name} translate(${x} ${y}) scale(${f2(.4 + .6 * p)}) translate(${-x} ${-y})` : name);
+      whole.set = p;
+    }
     if (light < 1 || whole.seen !== undefined) whole.setAttribute('opacity', (whole.seen = light).toFixed(3));
     if (!now) return;
     hide(now, p <= 0 || p >= 1);
@@ -608,9 +625,9 @@
     // ---- when each part goes
     for (const e of still) {
       const { middle } = e, near = nearby(...middle);
-      [e.go, e.gone] = [.99 + .52 * near ** 1.3 + .07 * rnd(), .2 + .14 * rnd()]; // it goes as it came, what is nearest to the signature last
-      if (['big', 'ink', 'laid'].includes(e.part)) [e.go, e.gone] = [1.01 + .4 * middle[0] / W + .07 * rnd(), .24];
-      if (e.part === 'view') [e.go, e.gone] = [1.2, .2];
+      [e.go, e.gone] = [1.11 + .52 * near ** 1.3 + .07 * rnd(), .2 + .14 * rnd()]; // it goes as it came, what is nearest to the signature last
+      if (['big', 'ink', 'laid'].includes(e.part)) [e.go, e.gone] = [1.13 + .4 * middle[0] / W + .07 * rnd(), .24];
+      if (e.part === 'view') [e.go, e.gone] = [1.32, .2];
       if (e.part === 'piece') { // the frame of a piece, as soon as it stands
         e.by = closest(...(e.words ? [e.x + 20, e.y - 30] : middle));
         [e.go, e.gone] = [Math.max(e.from + e.long, e.by.end) - .02 + .05 * rnd(), .16];
@@ -630,7 +647,7 @@
       const [p, q] = [e.points[0], e.points.at(-1)], length = e.way.at(-1), to = ([x, y]) => e.frame ? 0 : clip(((x - p[0]) * (q[0] - p[0]) + (y - p[1]) * (q[1] - p[1])) / (length * length || 1));
       if (e.bar && e.part !== 'laid') { e.ease = spring; e.long = Math.max(.3, e.long * 1.5); }
       Object.assign(e, { half: to([W / 2, H / 2]), aim: to([MX, FS]), kind: Math.floor(rnd() * 3), turn: Math.floor(rnd() * 4), wave: (p[0] + p[1]) / 60 });
-      if (e.great) [e.go, e.gone] = [e.part === 'big' ? 1.2 : p[0] === q[0] ? 1.26 : 1.37, .42]; // the great lines stay where they stand, and the one through the white signature is the last
+      if (e.great) [e.go, e.gone] = [e.part === 'big' ? 1.35 : p[0] === q[0] ? 1.38 : 1.49, .42]; // the great lines stay where they stand, and the one through the white signature is the last
     }
     // A great line grows shorter from both ends, until it is gone in the middle of the white signature, or above or below it. It may
     // consist of several parts, which go as if they were one.
@@ -653,14 +670,14 @@
     if (!large) red.style.display = 'none';
     layers.ink.prepend(red);
     // The red one goes stroke by stroke, by chance; only every fifth blinks before that, once and not quite off, or all of it would tremble.
-    const out = (i) => { const blinks = i % 5 === 2, at = [1.11 + (blinks ? .2 : .34) * rnd()]; if (blinks) at.push(at[0] + .04 + .02 * rnd(), at[0] + .1 + .04 * rnd()); return at; };
+    const out = (i) => { const blinks = i % 5 === 2, at = [1.31 + (blinks ? .2 : .34) * rnd()]; if (blinks) at.push(at[0] + .04 + .02 * rnd(), at[0] + .1 + .04 * rnd()); return at; };
     const glow = ({ out: at }, t) => t >= at.at(-1) ? 1 - soft(clip((t - at.at(-1)) / .16)) : lit(at, t) ? .45 : 1;
     for (const [i, one] of written.entries()) {
       one.out = out(i); one.off = again && dying(-.12 + .1 * rnd());
       [one.red, one.white] = [red, white].map((into) => inked(one, name, into));
     }
     // The white one begins while the red is still going, so that half of it is left to write when everything else has ended.
-    const LAST = Math.max(...still.map(({ go, gone }) => go + gone), ...real.map((one) => one.end), ...written.map((one) => one.out.at(-1) + .16)) - SIGNED / 2, END = LAST + SIGNED + .03;
+    const LAST = Math.max(...still.map(({ go, gone }) => go + gone), ...real.map((one) => one.end), ...written.map((one) => one.out.at(-1) + .16)) - PEN / 2, [reach, signed] = calm(written), END = LAST + signed + .03;
     // ---- the small wall: at first it lies exactly on the page, then it shrinks along the right edge
     const tiny = view && make('g', {}, svg), wall = parts.filter((e) => e.part === 'view' && !e.words);
     if (view) {
@@ -693,12 +710,12 @@
           : cut(e.points, e.way, 0, p));
       }
       // The red signature is written, and flickers out with the rest, every stroke at its own tempo. Then the white one, in its own time.
-      const first = (t / DRAWN - WRITE[0]) / (WRITE[1] - WRITE[0]), last = clip((t - LAST) / SIGNED);
+      const first = (t / DRAWN - WRITE[0]) / (WRITE[1] - WRITE[0]), last = reach(Math.max(0, t - LAST));
       for (const one of written) { write(one, one.red, reached(one, first), glow(one, t)); again && t < .3 ? write(one, one.white, 1, left(one.off, t)) : write(one, one.white, reached(one, last), 1); }
       if (view) {
-        const small = both(clip((t - .55) / .5)), k = Math.exp(Math.log(view.k) * small), top = view.y * (1 - k) / (1 - view.k), none = t < .55 || t >= 1.4;
+        const small = both(clip((t - .55) / .5)), k = Math.exp(Math.log(view.k) * small), top = view.y * (1 - k) / (1 - view.k), none = t < .55 || t >= 1.52;
         hide(tiny, none); hide(tiny.name, small < .6);
-        if (!none) { tiny.setAttribute('transform', `translate(${R0 - R0 * k - view.x / view.k * k} ${top - view.y / view.k * k}) scale(${k / view.k})`); tiny.setAttribute('opacity', ((.3 + .7 * small ** 3) * (1 - cubic(clip((t - 1.22) / .18)))).toFixed(3)); }
+        if (!none) { tiny.setAttribute('transform', `translate(${R0 - R0 * k - view.x / view.k * k} ${top - view.y / view.k * k}) scale(${k / view.k})`); tiny.setAttribute('opacity', ((.3 + .7 * small ** 3) * (1 - cubic(clip((t - 1.34) / .18)))).toFixed(3)); }
       }
     }
 
