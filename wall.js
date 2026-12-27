@@ -165,7 +165,7 @@ addEventListener('dragstart', lose); // Safari sends no more moves while a word 
 
 // The other pieces step back from the one that one is on, but only for who moves with the keyboard.
 const mouse = (used) => page.classList.toggle('mouse', used);
-addEventListener('pointerdown', () => mouse(true));
+addEventListener('pointerdown', () => { mouse(true); page.classList.remove('still'); });
 addEventListener('keydown', (event) => {
   if (event.repeat && event.key === 'Enter') return event.preventDefault(); // held down, it counts once
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
