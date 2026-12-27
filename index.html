@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,16 +10,8 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:,">
 <script>
-// White or black as the device has it, also when that changes, until somebody chooses with the word on the page (wall.js).
-((page, device) => {
-  const show = () => {
-    let own;
-    try { own = localStorage.light; } catch {} // some browsers forbid it
-    page.classList.toggle('light', own ? own === '1' : device.matches);
-  };
-  show();
-  device.addEventListener?.('change', show);
-})(document.documentElement, matchMedia('(prefers-color-scheme: light)'));
+// White, whatever the device prefers, but for who chose black with the word on the page (wall.js).
+try { if (localStorage.light === '0') document.documentElement.classList.remove('light'); } catch {} // some browsers forbid it
 </script>
 <script>
 // The opening is seen once on each device, again by whoever holds the signature (wall.js), and always with #opening. Any press, key

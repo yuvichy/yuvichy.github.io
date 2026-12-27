@@ -676,8 +676,8 @@
       one.out = out(i); one.off = again && dying(-.12 + .1 * rnd());
       [one.red, one.white] = [red, white].map((into) => inked(one, name, into));
     }
-    // The white one begins while the red is still going, so that half of it is left to write when everything else has ended.
-    const LAST = Math.max(...still.map(({ go, gone }) => go + gone), ...real.map((one) => one.end), ...written.map((one) => one.out.at(-1) + .16)) - PEN / 2, [reach, signed] = calm(written), END = LAST + signed + .03;
+    // The white one begins when the red one is written and still going, so that half of it is left to write when everything else has ended.
+    const LAST = Math.max(Math.max(...still.map(({ go, gone }) => go + gone), ...real.map((one) => one.end), ...written.map((one) => one.out.at(-1) + .16)) - PEN / 2, DRAWN * WRITE[1]), [reach, signed] = calm(written), END = LAST + signed + .03;
     // ---- the small wall: at first it lies exactly on the page, then it shrinks along the right edge
     const tiny = view && make('g', {}, svg), wall = parts.filter((e) => e.part === 'view' && !e.words);
     if (view) {

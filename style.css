@@ -2,8 +2,8 @@
 @font-face { font-family: "Apfel Grotezk"; src: url(type/apfel-grotezk.woff2) format("woff2"); font-display: swap; }
 
 * { box-sizing: border-box; margin: 0; }
-/* Black, or white after a press on "light mode". All words rest in one grey, --word; one that can be pressed turns --ink,
-   the full white (or black), under the pointer. */
+/* White, or black after a press on "dark mode". All words rest in one grey, --word; one that can be pressed turns --ink,
+   the full black (or white), under the pointer. */
 html { --ground: #000; --ink: #fff; --word: #a3a3a3; color-scheme: only dark; }
 html.light { --ground: #fff; --ink: #000; --word: #666; color-scheme: only light; }
 @media print { html { --ground: #fff; --ink: #000; --word: #666; color-scheme: only light; } }

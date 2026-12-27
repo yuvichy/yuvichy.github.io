@@ -119,13 +119,12 @@ dialog.addEventListener('touchend', (event) => {
   show(now - Math.sign(way));
 });
 
-// The site opens as the device has it (index.html). "Light mode" turns it white, "dark mode" black, and this browser remembers
-// what differs from the device; whoever goes back to the same follows the device again.
+// The site opens in white (index.html). "Dark mode" turns it black, and this browser remembers that; "light mode" turns it back.
 const page = document.documentElement;
 onPress(document.querySelector('footer button'), (event) => {
   note(event); // a double click counts once
   const light = page.classList.toggle('light');
-  try { if (light === matchMedia('(prefers-color-scheme: light)').matches) localStorage.removeItem('light'); else localStorage.light = +light; } catch {} // some browsers forbid it
+  try { if (light) localStorage.removeItem('light'); else localStorage.light = 0; } catch {} // some browsers forbid it
 });
 
 // A press spreads the name around its U and V, and it stays so until the next one. A mouse has spread it already by pointing at it;
