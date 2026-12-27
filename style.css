@@ -1,30 +1,39 @@
 /* Reasons are in DESIGN.md. */
-@font-face { font-family: "Routed Gothic"; src: url(type/routed-gothic.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Apfel Grotezk"; src: url(type/apfel-grotezk.woff2) format("woff2"); font-display: swap; }
 
 * { box-sizing: border-box; margin: 0; }
+/* Black, or white after a press on "light mode". All words rest in one grey, --word; one that can be pressed turns --ink,
+   the full white (or black), under the pointer. */
+html { --ground: #000; --ink: #fff; --word: #a3a3a3; color-scheme: only dark; }
+html.light { --ground: #fff; --ink: #000; --word: #666; color-scheme: only light; }
+@media print { html { --ground: #fff; --ink: #000; --word: #666; color-scheme: only light; } }
 html {
-  background: #fff; color-scheme: only light; --page: 100vh; -webkit-tap-highlight-color: transparent;
+  background: var(--ground); --page: 100vh; -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%; /* else a phone held sideways enlarges words */
 }
 @supports (height: 100dvh) { html { --page: 100dvh; } }
-body { container-type: inline-size; } /* its width is the page without a scrollbar */
+body { position: relative; container-type: inline-size; } /* its width is the page without a scrollbar */
 
 /* --size is the side of a square piece; every piece covers that area. A place is --cell wide and two sizes high.
-   25 pieces leave a gap in the last row at 9 across (two places), and at 6 and 4 across (all but one). */
-main {
-  --across: 9; --rows: 3; --fluid: calc(1rem + 2.6vw); --pitch: 2.475;
+   25 pieces leave a gap in the last row at 9 across (two places), and at 6 and 4 across (all but one): there the signature
+   stands. The words under it are one more row. */
+body {
+  --across: 9; --rows: 4; --fluid: calc(1rem + 2.6vw); --pitch: 2.475;
   /* What the window can hold: all columns, and all rows unless pieces would get smaller than 2rem. */
   --room: min(94vw / (var(--across) * var(--pitch)), max(2rem, (var(--page) - 4vmin) / (2 * var(--rows))));
   --size: min(var(--fluid), var(--room));
   --cell: calc(var(--pitch) * var(--size));
   --inset: calc((var(--cell) - 1.42 * var(--size)) / 2); /* from the edge of a place to its widest picture */
   --sign: calc(1.038 * var(--size)); /* the picture of the signature: its ink is as high as a square */
-  width: calc(var(--across) * var(--cell)); min-height: var(--page); margin: auto;
-  padding-block: max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2) 2vmin;
-  display: flex; flex-wrap: wrap; align-content: start;
+  --type: min(max(.6875rem, .205 * var(--size)), .29 * var(--size)); /* all words */
+  --side: calc((100vw - var(--across) * var(--cell)) / 2); /* beside the wall */
+  --wide: calc(var(--across) * var(--cell) - 2 * var(--inset)); /* from its left edge to its right */
+  --over: max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2);
 }
-@media (max-width: 1000px) { main { --across: 6; --rows: 5; --fluid: calc(.5rem + 4.6vw); } }
-@media (max-width: 599px) { main { --across: 4; --rows: 7; --fluid: calc(.6rem + 7.4vw); --pitch: 2.15; } }
+main { width: calc(var(--across) * var(--cell)); margin-inline: var(--side) 0; padding-top: var(--over); display: flex; flex-wrap: wrap; }
+@media (max-width: 1000px) and (min-height: 500.02px) { body { --across: 6; --rows: 6; --fluid: calc(.5rem + 4.6vw); } }
+@media (max-height: 500px) { body { --pitch: 2.3; } }
+@media (max-width: 599.98px) { body { --across: 4; --rows: 8; --fluid: calc(.6rem + 7.4vw); --pitch: 2.15; } }
 
 /* Every piece hangs on the centre line of its row. */
 .piece { width: var(--cell); height: calc(2 * var(--size)); display: grid; place-items: center; }
@@ -32,57 +41,105 @@ main {
 .piece a + a { display: none; }
 .piece a::after { content: ""; position: absolute; inset: calc(-1 * var(--inset)); } /* a larger place to tap, up to half the way to its neighbour */
 .piece img { display: block; height: calc(var(--size) * var(--tall)); width: auto; }
-:focus-visible { outline: 0; opacity: .67; } /* no lines: only for the keyboard, the piece one is on turns lighter */
+:focus-visible { outline: 0; }
+@media (forced-colors: active) { :focus-visible { outline: 2px solid; outline-offset: 2px; } } /* there the system chooses all colours */
+/* No lines: only for the keyboard, all pictures but the one that one is on step back. */
+html:not(.mouse) main:has(:focus-visible) a:not(:focus-visible) img { opacity: .3; }
+@supports not selector(:has(a)) { html:not(.mouse) main a:focus-visible img { opacity: .3; } } /* older browsers: that one itself */
 
 /* Whole pixels, so that no edge is soft. (Safari 15.4 to 15.6 knows round() but not cqw.) */
 @supports (width: round(1px, 2px)) and (width: 1cqw) {
-  main {
+  body {
     --size: min(round(var(--fluid), 2px), round(down, var(--room), 2px));
     --cell: round(calc(var(--pitch) * var(--size)), 2px);
     --inset: round(calc((var(--cell) - 1.42 * var(--size)) / 2), 1px);
-    padding-top: round(down, max(2vmin, (var(--page) - var(--rows) * 2 * var(--size)) / 2), 1px);
-    margin-inline: max(0px, round(down, calc((100cqw - var(--across) * var(--cell)) / 2), 1px)) 0;
+    --side: max(0px, round(down, calc((100cqw - var(--across) * var(--cell)) / 2), 1px));
     --sign: round(calc(1.038 * var(--size)), 2px);
     /* On a phone the white is narrower than the tail: the dot stays .3 of a size away from the edge of the screen. */
     --tail: round(min(1.266 * var(--sign), (100cqw - var(--across) * var(--cell)) / 2 + var(--inset) - .3 * var(--size)), 1px);
   }
+  main { padding-top: round(down, var(--over), 1px); }
   .piece img { height: round(calc(var(--size) * var(--tall)), 1px); }
 }
 
 /* The outer columns stand on the left and right edge. */
-@media (min-width: 1001px) {
+@media (min-width: 1000.02px), (min-width: 600px) and (max-height: 500px) {
   .piece:nth-child(9n + 1) { justify-items: start; padding-left: var(--inset); }
-  .piece:nth-child(9n) { --side: end; justify-items: end; padding-right: var(--inset); }
+  .piece:nth-child(9n) { --stand: end; justify-items: end; padding-right: var(--inset); }
 }
-@media (min-width: 600px) and (max-width: 1000px) {
+@media (min-width: 600px) and (max-width: 1000px) and (min-height: 500.02px) {
   .piece:nth-child(6n + 1) { justify-items: start; padding-left: var(--inset); }
-  .piece:nth-child(6n) { --side: end; justify-items: end; padding-right: var(--inset); }
+  .piece:nth-child(6n) { --stand: end; justify-items: end; padding-right: var(--inset); }
 }
-@media (max-width: 599px) {
+@media (max-width: 599.98px) {
   .piece:nth-child(4n + 1) { justify-items: start; padding-left: var(--inset); }
-  .piece:nth-child(4n) { --side: end; justify-items: end; padding-right: var(--inset); }
+  .piece:nth-child(4n) { --stand: end; justify-items: end; padding-right: var(--inset); }
 }
 
 /* Words, as in the corner of a drawing: capitals in one or two lines. The feet of the last line stand on the lower edge of
    the square pieces. Each line is as high as the empty box before it, so its bottom is the baseline in any typeface. */
-h1, .album {
-  font: 400 min(max(.625rem, .19 * var(--size)), .27 * var(--size))/0 "Routed Gothic", "Helvetica Neue", Arial, sans-serif;
-  letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: #333;
+h1, .album, footer, figcaption {
+  font: 400 var(--type)/0 "Apfel Grotezk", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; color: var(--word);
 }
-span { display: block; margin-right: -.1em; } /* no spacing after the last letter */
-span::before { content: ""; display: inline-block; height: 1.55em; }
-@supports (width: round(1px, 2px)) { span::before { height: round(1.55em, 1px); } } /* else Chrome sets the letters half a pixel lower */
+span, footer output { display: block; margin-right: -.04em; } /* no spacing after the last letter */
+span::before, footer output::before { content: ""; display: inline-block; height: 1.45em; }
+@supports (width: round(1px, 2px)) { span::before, footer output::before { height: round(1.45em, 1px); } } /* else Chrome sets the letters half a pixel lower */
 
 /* The signature stands by its weight, not by its outline. Its long line, level, runs on the lower edge, the line of the
    words, with the loops below: it is exactly half the height of the picture (--sign, an even number of pixels), so it lies
    on whole pixels at every size. The last letter ends on the right edge; only the thin tail goes on into the white (--tail). */
 h1 { flex: 1; align-self: end; text-align: right; padding: 0 var(--inset) calc(var(--size) / 2) 0; }
+html:not(.light) h1 img { filter: brightness(0) invert(1); }
+@media print, (forced-colors: active) and (prefers-color-scheme: light) { html:not(.light) h1 img { filter: none; } }
+@media (forced-colors: active) and (prefers-color-scheme: dark) { html.light h1 img { filter: brightness(0) invert(1); } }
 h1 img { display: block; height: var(--sign); width: auto; margin: 0 calc(-1 * var(--tail, 0px)) calc(var(--sign) / -2) auto; }
+
+/* The last row, on the two edges of the wall: who, where to write, and black or white on the left; what on the right, under
+   the signature. The last line stands where the words of any row stand. */
+footer {
+  width: var(--wide); height: calc(2 * var(--size)); margin-left: calc(var(--side) + var(--inset)); padding-bottom: calc(var(--size) / 2);
+  display: flex; justify-content: space-between; align-items: end;
+}
+footer div { display: grid; justify-items: start; }
+footer div > span { position: relative; z-index: 2; } /* the place to tap of the address ends below the name, */
+footer a { z-index: 1; } /* and it takes in the feet of its brackets, down to the middle of the space above the next line */
+footer p { position: relative; }
+footer output { position: absolute; left: calc(100% + 1.5em); bottom: 0; color: var(--ink); } /* "copied", beside the address, for a moment */
+footer :is(b, i) { font-weight: inherit; font-style: normal; position: relative; pointer-events: none; } /* only the whole name feels the pointer: a letter that moves away would flicker */
+footer a, footer button { position: relative; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--word); text-decoration: none; cursor: pointer; }
+footer a::after, footer button::after { content: ""; position: absolute; inset: -1rem -.6rem -.45em; } /* a larger place to tap */
+footer button::after { inset: 0 -.6rem -1rem; }
+.light button span:first-child, html:not(.light) button span + span { display: none; } /* it names the other one */
+
+/* Under the pointer, or reached with the keyboard, a word turns to the full white. */
+:is(.album a, footer a, button):active, html:not(.mouse) :is(.album a, footer a, button):focus-visible { color: var(--ink); }
+@media (hover: hover) {
+  :is(.album a, footer a, button):hover, footer span:hover b { color: var(--ink); }
+  footer span:hover i { left: -1.6em; } /* in the name, U and V stay where they are; the rest makes room on both sides */
+  footer span:hover b + i { left: 1.6em; }
+}
+
+/* The pointer of a mouse is a small dot in the opposite colour of whatever lies under it. The script moves it. Whoever asked
+   the system for more contrast keeps the system's own, and so does a tablet, which draws a dot itself. */
+.dot { display: none; }
+@media screen and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  .pointed, .pointed * { cursor: none !important; }
+  .dot {
+    display: block; position: fixed; z-index: 3; top: -3px; left: -3px; width: 6px; height: 6px; border-radius: 50%;
+    background: #fff; mix-blend-mode: difference; pointer-events: none;
+  }
+}
+
+/* A gold medal is a dot under the lower left corner: there its line stands when the piece is open. */
+.gold a::before {
+  content: ""; position: absolute; left: 0; top: calc(100% + 5px); width: 3px; height: 3px; border-radius: 50%; background: var(--word); forced-color-adjust: none;
+}
 
 /* An album is its word, in the place of a square piece. */
 .album a:first-child {
-  width: var(--size); height: var(--size); display: grid; align-content: end; justify-content: var(--side, start);
-  text-align: var(--side, start); cursor: pointer;
+  width: var(--size); height: var(--size); display: grid; align-content: end; justify-content: var(--stand, start);
+  text-align: var(--stand, start); cursor: pointer;
 }
 .album img { display: none; }
 
@@ -91,11 +148,10 @@ h1 img { display: block; height: var(--sign); width: auto; margin: 0 calc(-1 * v
 html:has(dialog[open]) { overflow: hidden; }
 dialog {
   --air: 18vmin; --low: 10vmin; width: 100vw; height: var(--page); max-width: none; max-height: none; padding: 0; border: 0;
-  background: #fff; cursor: default;
+  background: var(--ground); cursor: default;
 }
-@media (max-width: 599px) { dialog { --air: 14vmin; } }
+@media (max-width: 599.98px) { dialog { --air: 14vmin; } }
 dialog[open] { display: grid; place-items: center; }
-dialog:focus-visible, .mouse :focus-visible { opacity: 1; }
 figure {
   --wide: calc(100vw - 2 * var(--air)); --high: calc(var(--page) - 2 * var(--low));
   --dense: 1; /* picture points per point of the page, at least: a work never opens larger than its file allows */
@@ -104,6 +160,9 @@ figure {
 }
 @media (min-resolution: 1.01dppx) { figure { --dense: 1.35; } }
 figure img { display: block; width: 100%; height: 100%; }
+figcaption {
+  position: absolute; left: 0; top: calc(100% + min(.75rem, (var(--low) - 1em) / 2)); line-height: 1;
+}
 /* On whole pixels, so that no edge is soft. */
 @supports (width: round(1px, 2px)) {
   figure {
@@ -114,11 +173,11 @@ figure img { display: block; width: 100%; height: 100%; }
 }
 
 /* The signs stand in the middle of the white around the piece: the X in the corner, the arrows on both sides. */
-button {
+dialog button {
   position: absolute; width: var(--air); height: var(--air); padding: 0; border: 0; background: none; cursor: pointer;
-  font: 400 .875rem/1 "Routed Gothic", "Helvetica Neue", Arial, sans-serif; color: #333;
+  font: 400 min(.9375rem, var(--low))/1 "Apfel Grotezk", "Helvetica Neue", Arial, sans-serif; color: var(--word);
 }
-button:first-child { top: 0; left: 0; padding-bottom: 2px; } /* the ink of an X sits a little low in its line */
+dialog button:first-child { top: 0; left: 0; padding-top: 1px; } /* the ink of an X sits a little high in its line */
 button + button { left: 0; }
 figure + button { right: 0; }
 /* < and >, but squared off: a right angle, its ends cut square, drawn as two sides of a small square on its tip. */
@@ -130,8 +189,8 @@ button + button::before { transform: translateX(2px) rotate(-135deg); }
 /* How many pieces an album holds: the counterpart of the X, as far from its corner as that is from its own. In a low window or
    with large letters it moves down a little, so that it stays in the white that every picture leaves free. */
 dialog p {
-  position: absolute; right: calc(var(--air) / 2 - .32em); margin: 0; user-select: none;
+  position: absolute; right: calc(var(--air) / 2 - .36em); margin: 0; user-select: none; letter-spacing: .04em;
   bottom: clamp(0px, var(--low) - 1em, var(--air) / 2 - .5em);
-  font: 400 .875rem/1 "Routed Gothic", "Helvetica Neue", Arial, sans-serif; color: #333;
+  font: 400 min(.9375rem, var(--low))/1 "Apfel Grotezk", "Helvetica Neue", Arial, sans-serif; color: var(--word);
 }
-output { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* only spoken */
+dialog output { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* only spoken */

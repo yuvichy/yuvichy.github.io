@@ -4,3 +4,4 @@
 .album a + a { display: grid; place-items: center; width: var(--cell); height: calc(2 * var(--size)); }
 .album a + a img { display: block; }
 .album a::after { content: none; }
+footer button { display: none; }

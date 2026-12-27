@@ -4,6 +4,7 @@ const wall = links.filter((link) => !link.previousElementSibling); // the works,
 const dialog = document.querySelector('dialog');
 const frame = dialog.querySelector('figure');
 const large = frame.querySelector('img');
+const label = frame.querySelector('figcaption'); // a medal, or who took it
 const [shut, back, on] = dialog.querySelectorAll('button');
 const count = dialog.querySelector('p');
 const said = dialog.querySelector('output'); // for screen readers
@@ -12,7 +13,7 @@ let now = 0; // the picture that is open, or was last
 // A mouse acts when its button goes down, not when it comes up again: a tenth of a second sooner. Fingers and keys act as usual.
 let last = { at: -400 }; // when and where it last opened or closed by the pointer
 const again = ({ clientX: x, clientY: y }) => performance.now() - last.at < 400 && Math.hypot(x - last.x, y - last.y) < 24; // the rest of a double click
-const note = ({ clientX: x, clientY: y }) => { last = { at: performance.now(), x, y }; };
+const note = ({ clientX: x, clientY: y, currentTarget: by }) => { last = { at: performance.now(), x, y, by }; };
 let pressed = false; // the last press has done its work already, so the click that belongs to it has none
 function onPress(target, act) {
   target.addEventListener('pointerdown', (event) => {
@@ -47,12 +48,13 @@ function load(n) {
 // Back to the wall, at the piece or at the word. At once, so that a fast key after it counts from there.
 function leave() {
   dialog.close();
+  carry();
   links[now].parentElement.firstElementChild.focus();
 }
 
 function roman(number) {
   let text = '';
-  for (const [sign, value] of Object.entries({ C: 100, XC: 90, L: 50, XL: 40, X: 10, IX: 9, V: 5, IV: 4, I: 1 })) {
+  for (const [sign, value] of Object.entries({ c: 100, xc: 90, l: 50, xl: 40, x: 10, ix: 9, v: 5, iv: 4, i: 1 })) {
     for (; number >= value; number -= value) text += sign;
   }
   return text;
@@ -68,7 +70,8 @@ function show(n) {
   large.alt = small.alt;
   const album = [...links[n].parentElement.children], place = album.indexOf(links[n]) + 1;
   count.textContent = album.length > 1 ? roman(album.length) : '';
-  said.value = album.length > 1 ? `${small.alt}, ${place} of ${album.length}` : small.alt;
+  label.textContent = links[n].dataset.label ?? '';
+  said.value = [small.alt, label.textContent, album.length > 1 && `${place} of ${album.length}`].filter(Boolean).join(', ');
   // The arrows stay inside an album. One that has nowhere to go is not there.
   const focused = document.activeElement;
   back.hidden = !links[n].previousElementSibling;
@@ -85,6 +88,7 @@ links.forEach((link, n) => {
   onPress(link, (event) => {
     show(n);
     dialog.showModal();
+    carry();
     note(event);
   });
 });
@@ -115,8 +119,50 @@ dialog.addEventListener('touchend', (event) => {
   show(now - Math.sign(way));
 });
 
-// The piece one is on turns lighter, but only for who moves with the keyboard.
-const mouse = (used) => document.documentElement.classList.toggle('mouse', used);
+// The site opens black. "Light mode" turns it white, "dark mode" black again, and this browser remembers it.
+const page = document.documentElement;
+onPress(document.querySelector('footer button'), (event) => {
+  note(event); // a double click counts once
+  const light = page.classList.toggle('light');
+  try { if (light) localStorage.light = 1; else localStorage.removeItem('light'); } catch {} // some browsers forbid it
+});
+
+// A click on the address copies it, and says so beside it. Where a browser forbids that, a letter to it opens instead.
+const mail = document.querySelector('footer a'), told = document.querySelector('footer output');
+let silence;
+mail.addEventListener('click', async (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (event.detail > 1 || event.detail && last.by === dialog && again(event)) return; // the rest of a double click, here or on a piece
+  try { await navigator.clipboard.writeText(mail.href.replace('mailto:', '')); } catch { location.href = mail.href; return; }
+  told.value = 'Copied';
+  clearTimeout(silence);
+  silence = setTimeout(() => { told.value = ''; }, 1500);
+});
+
+// The dot that stands for the pointer of a mouse. It is moved in the event itself, not a frame later. An open piece lies above
+// everything else, so the dot goes into it.
+const dot = Object.assign(document.createElement('i'), { className: 'dot' });
+function carry() {
+  if (page.classList.contains('pointed')) (dialog.open ? dialog : page).append(dot);
+}
+addEventListener('pointermove', ({ pointerType, clientX, clientY }) => {
+  if (pointerType !== 'mouse') return lose();
+  const [x, y] = [clientX, clientY].map((at) => Math.round(at * devicePixelRatio) / devicePixelRatio); // whole pixels: sharp
+  dot.style.transform = `translate(${x}px, ${y}px)`;
+  if (page.classList.contains('pointed')) return;
+  page.classList.add('pointed');
+  carry();
+}, { passive: true });
+function lose() {
+  page.classList.remove('pointed');
+  dot.remove();
+}
+page.addEventListener('pointerleave', lose); // out of the window
+addEventListener('dragstart', lose); // Safari sends no more moves while a word or a picture is dragged
+
+// The other pieces step back from the one that one is on, but only for who moves with the keyboard.
+const mouse = (used) => page.classList.toggle('mouse', used);
 addEventListener('pointerdown', () => mouse(true));
 addEventListener('keydown', (event) => {
   if (event.repeat && event.key === 'Enter') return event.preventDefault(); // held down, it counts once
