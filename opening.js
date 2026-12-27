@@ -1,37 +1,78 @@
 // The opening. The page shows how it is built: a drawing in red arrives, the pieces and words flicker in where it says, the red
-// goes, and the signature is written last. The head of the page loads this file only where it is to be seen: once on each
-// device, always with #opening, never with reduced motion. Every number is read from the page as it stands in this window.
-(async () => {
-  const page = document.documentElement, over = window.opening, end = () => over.abort(); // the head listens for whoever wants to go on
-  if (over.signal.aborted) return;
-  const REAL = '.piece, footer div > span, footer p, footer button, footer > span', seen = () => { try { localStorage.opened = 1; } catch {} }; // some browsers forbid it
+// goes, and the signature is written last, in full white; then it dims to the grey of the words. The head of the page loads this
+// file where the opening is to be seen: once on each device, always with #opening, never with reduced motion. The wall loads it for
+// whoever holds the signature: then it is written over its grey, and with the last dot the opening begins again. Every number is
+// read from the page as it stands in this window.
+(() => {
+  const REAL = '.piece, footer div > span, footer p, footer button, footer > span', SIGNED = 1.84, HELD = 1.1; // seconds that the signature takes: in the opening, and while it is held
+  const seen = () => { try { localStorage.opened = 1; } catch {} }; // some browsers forbid it
   const elsewhere = () => { try { return localStorage.opened && location.hash !== '#opening'; } catch {} }; // in another tab, while this one waited
-  let svg, shown;
-  over.signal.addEventListener('abort', () => { // the page as it always is
-    svg?.remove();
-    for (const one of document.querySelectorAll(REAL)) one.style.opacity = one.style.clipPath = one.style.pointerEvents = '';
-    if (shown) seen(); // else it may come another time
-  }, { once: true });
+  // At the end the signature has its full white for a moment more, then it slowly takes the grey of the words.
+  const dim = () => document.querySelector('h1 img').animate([{ opacity: 1, offset: 0 }], { delay: 400, duration: 1600, fill: 'backwards', easing: 'ease-in-out' });
 
-  try {
-    const comes = async () => { // what is measured must stand there as it will stay: in its styles, its typeface, and with the ink that is counted
+  let file; // the signature as text
+  const ready = async () => { // what is measured must stand there as it will stay: in its styles, its typeface, and with the ink that is counted
+    const comes = async () => {
       await window.built;
       const styles = document.querySelector('link[href="style.css"]');
-      if (!styles.sheet) await new Promise((ready) => styles.addEventListener('load', ready));
-      if (getComputedStyle(document.querySelector('.piece')).opacity !== '0') throw Error('no styles, or older ones that the browser had kept');
+      if (!styles.sheet) await new Promise((come) => styles.addEventListener('load', come));
       await Promise.all([document.fonts.load('8px "Apfel Grotezk"'), document.querySelector('h1 img').decode()]);
     };
-    const [file] = await Promise.all([fetch('signature.svg').then((answer) => answer.text()), comes()]);
-    if (over.signal.aborted) return;
-    clearTimeout(window.late);
-    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('aria-hidden', 'true');
-    const foot = () => JSON.stringify(document.querySelector('footer').getBoundingClientRect()), stood = foot();
-    addEventListener('resize', () => { if (foot() !== stood) end(); }, { signal: over.signal }); // the drawing fits this window only
-    const drawing = draw(file);
+    [file] = await Promise.all([file ?? fetch('signature.svg').then((answer) => answer.ok ? answer.text() : Promise.reject(answer.status)), comes()]);
+  };
+  const sheet = ({ W, H }) => { // the paper of the drawing
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const [key, value] of [['aria-hidden', 'true'], ['viewBox', `0 0 ${W} ${H}`]]) svg.setAttribute(key, value);
+    svg.style.cssText = `width: ${W}px; height: ${H}px`;
     document.body.append(svg);
-    play(drawing);
-  } catch { end(); }
+    if (getComputedStyle(svg).position === 'absolute') return svg;
+    svg.remove();
+    throw Error('no styles, or older ones that the browser had kept');
+  };
+
+  async function open(over, drawing) { // with a drawing: the page was there and goes first
+    const again = !!drawing, run = { over, again, end: () => over.abort(), shown: again }, { end } = run;
+    if (over.signal.aborted) return;
+    over.signal.addEventListener('abort', () => { // the page as it always is
+      run.svg?.remove();
+      for (const one of document.querySelectorAll(REAL)) one.style.opacity = one.style.clipPath = one.style.pointerEvents = '';
+      if (run.shown) seen(); // else it may come another time
+    }, { once: true });
+    try {
+      if (!again) await ready();
+      if (over.signal.aborted) return;
+      clearTimeout(window.late);
+      const foot = () => JSON.stringify(document.querySelector('footer').getBoundingClientRect()), stood = foot();
+      addEventListener('resize', () => { if (foot() !== stood) end(); }, { signal: over.signal }); // the drawing fits this window only
+      drawing ??= draw(file);
+      run.svg = sheet(drawing);
+      play(drawing, run);
+    } catch { end(); }
+  }
+
+  // Whoever holds the signature sees it written once more, by the same hand, in full white over its grey. With the last dot the
+  // opening begins again; whoever lets go before that sees the white fade, and nothing has changed.
+  async function hold(signal) {
+    await ready();
+    if (signal.aborted) return;
+    const drawing = draw(file), { written, name } = drawing, svg = sheet(drawing), into = small(svg, drawing);
+    for (const slow of document.querySelector('h1 img').getAnimations()) slow.cancel(); // it may still be on its way to the grey
+    svg.classList.add('held'); // it covers the grey, or the two would add up to bolder strokes
+    pace(written);
+    for (const one of written) one.white = inked(one, name, into);
+    const upto = (t) => { for (const one of written) write(one, one.white, reached(one, t / HELD), 1); };
+    let t = 0, before;
+    upto(t);
+    return new Promise((done) => requestAnimationFrame(function next(now) {
+      if (signal.aborted || document.querySelector('dialog[open]')) { svg.animate({ opacity: 0 }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250).onfinish = () => svg.remove(); return done(); }
+      t += Math.min(.04, Math.max(0, now - (before ?? now)) / 1000); before = now;
+      if (t < HELD) { upto(t); return requestAnimationFrame(next); }
+      const over = window.begin();
+      if (over) open(over, drawing);
+      svg.remove();
+      done();
+    }));
+  }
 
   // ------------------------------------------------------------------------------------------------ what the drawing consists of
   function draw(file) {
@@ -432,47 +473,27 @@
     return { W, H, large, hang: `translate(${onto(SX)} 0) scale(${fit} 1) translate(${-SX} 0)`, L0, R0, YC, Z, BL, FS, YB, XB, BOT, lower, parts, strokes, dots, written, view, name: `translate(${BL} ${FB}) scale(${Z * UNIT}) translate(0 -${FOOT})` };
   }
 
-  // ------------------------------------------------------------------------------------------------------------ how it moves
-  function play({ W, H, large, hang, L0, R0, YC, Z, BL, FS, YB, XB, BOT, lower, parts, strokes, dots, written, view, name }) {
-    const DRAWN = .36, WRITE = [1.05, 3.1], SIGNED = 1.84, HOLD = .84; // seconds; the first two in their own time, which runs faster
-    const make = (tag, attributes, into) => {
-      const node = document.createElementNS(svg.namespaceURI, tag);
-      for (const key in attributes) if (attributes[key] !== '') node.setAttribute(key, attributes[key]);
-      into.append(node);
-      return node;
-    };
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.style.cssText = `width: ${W}px; height: ${H}px`;
-    const layers = Object.fromEntries(['under', 'lines', 'notes', 'ink'].map((key) => [key, make('g', {}, svg)]));
-
-    const rnd = Math.random, clip = (v) => Math.min(1, Math.max(0, v));
-    const quint = (p) => 1 - (1 - p) ** 5, cubic = (p) => 1 - (1 - p) ** 3, both = (p) => p < .5 ? 16 * p ** 5 : 1 - (2 - 2 * p) ** 5 / 2;
-    const soft = (p) => p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, spring = (p) => p >= 1 ? 1 : 1 - Math.exp(-6.2 * p) * Math.cos(7.5 * p);
-    const inward = (x, y) => 1 - Math.min(1, Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / 1.25); // 0 at the edge of the window, 1 in its middle
-    const nearby = (x, y) => 1 - Math.min(1, Math.hypot(x - R0 + 18, y - FS) / (.886 * W)); // 1 at the signature
-    const f2 = (v) => v.toFixed(2);
-
-    // ---- the pieces and words of the page: a glimmer, at most three times, from the edge to the middle; then each opens in one of four ways
-    const flicker = (from) => { const at = [from]; for (let i = Math.floor(rnd() * 3); i > 0; i--) { const on = .02 + rnd() * .05, off = .025 + rnd() * .07; at.push(at.at(-1) + on, at.at(-1) + on + off); } return at; };
-    const lit = (at, t) => at.filter((v) => t >= v).length % 2 === 1;
-    const real = [...document.querySelectorAll(REAL)].map((node) => {
-      const box = node.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2, at = flicker(.86 + .5 * inward(x, y) + .2 * rnd()), long = .1 + .12 * rnd();
-      return { node, at, long, x, y, way: box.height < 26 || box.width < 26 ? 2 : Math.floor(rnd() * 4), last: at.at(-1), end: at.at(-1) + long };
-    });
-    const come = ({ node, at, long, way, last, end: whole }, t) => {
-      const { style } = node;
-      if (t >= whole) { style.opacity = 1; style.clipPath = ''; style.pointerEvents = node.matches('.piece:not(.album)') && !node.querySelector('img').complete ? '' : 'auto'; return; } // no picture there yet: nothing to press
-      if (t < last) { style.opacity = lit(at, t) ? .45 : 0; return; }
-      const p = cubic(clip((t - last) / long)), side = `${f2(50 * (1 - p))}%`;
-      style.opacity = .45 + .55 * p;
-      style.clipPath = way === 1 ? `inset(${side} -9px ${p > .98 ? '-9px' : side} -9px)` : way === 2 ? `inset(-9px ${f2(100 * (1 - p))}% -9px -9px)` : way === 3 ? `inset(-9px ${side} -9px ${side})` : '';
-    };
-    const closest = (x, y) => real.reduce((a, b) => Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a);
-
-    // ---- the hand: one pen, so one stroke after the other and never two at once. It takes longer for a long stroke, but not as much
-    // longer as it is, so the great sweeps are fast; every stroke starts from rest, is fastest in its middle and stops again; it
-    // brakes where the line bends; and where the next stroke does not begin at the end of the last, the pen is in the air for a moment.
-    const travelled = (points) => points.reduce((all, [x, y], i) => [...all, i ? all[i - 1] + Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) : 0], []);
+  // ------------------------------------------------------------------------------------------------------------ how it is written
+  const clip = (v) => Math.min(1, Math.max(0, v)), f2 = (v) => v.toFixed(2);
+  const make = (tag, attributes, into) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const key in attributes) if (attributes[key] !== '') node.setAttribute(key, attributes[key]);
+    into.append(node);
+    return node;
+  };
+  const hide = (node, no) => { if (node.off !== no) { node.off = no; node.style.display = no ? 'none' : ''; } };
+  const spot = (points, way, v) => { // the place after v pixels of a way, also a little beyond its end
+    let i = 1;
+    while (i < way.length - 1 && way[i] < v) i++;
+    const f = (v - way[i - 1]) / (way[i] - way[i - 1] || 1), [a, b] = [points[i - 1], points[i]];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  };
+  const path = (points) => `M${points.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}`;
+  // ---- the hand: one pen, so one stroke after the other and never two at once. It takes longer for a long stroke, but not as much
+  // longer as it is, so the great sweeps are fast; every stroke starts from rest, is fastest in its middle and stops again; it
+  // brakes where the line bends; and where the next stroke does not begin at the end of the last, the pen is in the air for a moment.
+  const travelled = (points) => points.reduce((all, [x, y], i) => [...all, i ? all[i - 1] + Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) : 0], []);
+  const pace = (written) => {
     let sum = 0, from;
     for (const one of written) {
       const { mid } = one, way = travelled(mid), long = way.at(-1), air = from ? Math.hypot(mid[0][0] - from[0], mid[0][1] - from[1]) : 0;
@@ -488,8 +509,63 @@
       one.time = one.time.map((v) => v / (one.time.at(-1) || 1));
     }
     for (const one of written) { one.from /= sum; one.long /= sum; } // now in shares of the whole signature
+    for (const one of written) if (one.a) one.way = travelled(one.mid);
+  };
+  const small = (svg, { hang, R0, YC, Z }) => make('g', { class: 'sign', transform: `${hang} translate(${R0} ${YC}) scale(${1 / Z}) translate(${-R0} ${-YC})` }, svg); // where it belongs on the page
+  const inked = ({ path, a }, name, into) => ({ whole: make('path', { d: path, transform: name }, into), now: a && make('path', {}, into) });
+  const reached = ({ from, long }, done) => clip((done - from) / long + 1e-6); // so that the last one is finished in spite of rounding
+  const outline = ({ a, b, way, time }, p) => { // a stroke as far as the pen has come
+    const i = Math.max(1, time.findIndex((v) => v >= p)), to = way[i - 1] + (way[i] - way[i - 1]) * clip((p - time[i - 1]) / (time[i] - time[i - 1] || 1)), done = way.filter((v) => v < to).length;
+    return `${path([...a.slice(0, done), spot(a, way, to), spot(b, way, to), ...b.slice(0, done).reverse()])}Z`;
+  };
+  const write = (one, { whole, now }, p, light) => {
+    hide(whole, p < 1 || light <= 0);
+    if (light < 1 || whole.seen !== undefined) whole.setAttribute('opacity', (whole.seen = light).toFixed(3));
+    if (!now) return;
+    hide(now, p <= 0 || p >= 1);
+    if (!now.off) now.setAttribute('d', outline(one, p));
+  };
+
+  // ------------------------------------------------------------------------------------------------------------ how it moves
+  function play({ W, H, large, hang, L0, R0, YC, Z, BL, FS, YB, XB, BOT, lower, parts, strokes, dots, written, view, name }, run) {
+    const { over, again, end, svg } = run;
+    const DRAWN = .36, WRITE = [1.05, 3.1], HOLD = .84, AWAY = .4; // seconds; the first two in their own time, which runs faster; the last: how long before the drawing a page that was there begins to go
+    const layers = Object.fromEntries(['under', 'lines', 'notes', 'ink'].map((key) => [key, make('g', {}, svg)]));
+
+    const rnd = Math.random;
+    const quint = (p) => 1 - (1 - p) ** 5, cubic = (p) => 1 - (1 - p) ** 3, both = (p) => p < .5 ? 16 * p ** 5 : 1 - (2 - 2 * p) ** 5 / 2;
+    const soft = (p) => p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, spring = (p) => p >= 1 ? 1 : 1 - Math.exp(-6.2 * p) * Math.cos(7.5 * p);
+    const inward = (x, y) => 1 - Math.min(1, Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / 1.25); // 0 at the edge of the window, 1 in its middle
+    const nearby = (x, y) => 1 - Math.min(1, Math.hypot(x - R0 + 18, y - FS) / (.886 * W)); // 1 at the signature
+
+    // ---- the pieces and words of the page: a glimmer, at most three times, from the edge to the middle; then each opens in one of four ways
+    const flicker = (from) => { const at = [from]; for (let i = Math.floor(rnd() * 3); i > 0; i--) { const on = .02 + rnd() * .05, off = .025 + rnd() * .07; at.push(at.at(-1) + on, at.at(-1) + on + off); } return at; };
+    const lit = (at, t) => at.filter((v) => t >= v).length % 2 === 1;
+    // Where a page was there before, it goes as lamps go out: off, on again once or twice, weaker each time, then off; in about the
+    // order in which it came, from the edge to the middle, and the signature last.
+    const dying = (from) => { const at = [from]; for (let i = 1 + Math.floor(rnd() * 2); i > 0; i--) { const off = .02 + rnd() * .03, on = .02 + rnd() * .035; at.push(at.at(-1) + off, at.at(-1) + off + on); } return at; };
+    const left = (at, t) => { const turns = at.filter((v) => t >= v).length; return turns % 2 ? 0 : .6 ** (turns / 2); };
+    const real = [...document.querySelectorAll(REAL)].map((node) => {
+      const box = node.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2, at = flicker(.86 + .5 * inward(x, y) + .2 * rnd()), long = .1 + .12 * rnd();
+      return { node, at, long, x, y, way: box.height < 26 || box.width < 26 ? 2 : Math.floor(rnd() * 4), last: at.at(-1), end: at.at(-1) + long, off: again && dying(.26 * inward(x, y) + .12 * rnd() - AWAY) };
+    });
+    const come = ({ node, at, long, way, last, end: whole, off }, t) => {
+      const { style } = node;
+      if (again && t < off.at(-1)) { style.opacity = left(off, t); return; }
+      if (t >= whole) { style.opacity = 1; style.clipPath = ''; style.pointerEvents = node.matches('.piece:not(.album)') && !node.querySelector('img').complete ? '' : 'auto'; return; } // no picture there yet: nothing to press
+      if (t < last) {
+        if (node.matches('.apart')) node.classList.remove('apart'); // the name comes back as it was at first; it is dark now
+        style.opacity = lit(at, t) ? .45 : 0;
+        return;
+      }
+      const p = cubic(clip((t - last) / long)), side = `${f2(50 * (1 - p))}%`;
+      style.opacity = .45 + .55 * p;
+      style.clipPath = way === 1 ? `inset(${side} -9px ${p > .98 ? '-9px' : side} -9px)` : way === 2 ? `inset(-9px ${f2(100 * (1 - p))}% -9px -9px)` : way === 3 ? `inset(-9px ${side} -9px ${side})` : '';
+    };
+    const closest = (x, y) => real.reduce((a, b) => Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a);
+
+    pace(written);
     const pen = strokes.map(({ from, long }) => [WRITE[0] + (WRITE[1] - WRITE[0]) * from, (WRITE[1] - WRITE[0]) * long]);
-    const reached = ({ from, long }, done) => clip((done - from) / long + 1e-6); // so that the last one is finished in spite of rounding
 
     // ---- when a part of the drawing begins, how long it takes, how it moves: from the edges to the middle, the signature with its notes
     const begin = (e, c) => {
@@ -514,13 +590,6 @@
         default: return [2.35, .3]; // the notes of the small wall
       }
     };
-    const spot = (points, way, v) => { // the place after v pixels of a way, also a little beyond its end
-      let i = 1;
-      while (i < way.length - 1 && way[i] < v) i++;
-      const f = (v - way[i - 1]) / (way[i] - way[i - 1] || 1), [a, b] = [points[i - 1], points[i]];
-      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-    };
-    const path = (points) => `M${points.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}`;
     const cut = (points, way, from, to) => { // the piece of a line between two shares of its length
       const [a, b] = [from * way.at(-1), to * way.at(-1)];
       return path([spot(points, way, a), ...points.filter((_, i) => way[i] > a && way[i] < b), spot(points, way, b)]);
@@ -560,30 +629,17 @@
     };
 
     // ---- the signature: large in red, and small where it belongs
-    const red = make('g', { class: 'ink' }, svg), white = make('g', { class: 'sign', transform: `${hang} translate(${R0} ${YC}) scale(${1 / Z}) translate(${-R0} ${-YC})` }, svg);
+    const red = make('g', { class: 'ink' }, svg), white = small(svg, { hang, R0, YC, Z });
     if (!large) red.style.display = 'none';
     layers.ink.prepend(red);
     const out = () => { const at = [1.46 + .34 * rnd()]; for (let i = 1 + Math.floor(rnd() * 2); i > 0; i--) { const off = .025 + rnd() * .05, on = .03 + rnd() * .07; at.push(at.at(-1) + off, at.at(-1) + off + on); } return at; };
     const glow = ({ out: at }, t) => t >= at.at(-1) ? 1 - cubic(clip((t - at.at(-1)) / .11)) : lit(at, t) ? .18 : 1;
     for (const one of written) {
-      one.out = out();
-      for (const [key, into] of [['red', red], ['white', white]]) one[key] = { whole: make('path', { d: one.path, transform: name }, into), now: one.a && make('path', {}, into) };
-      if (one.a) one.way = travelled(one.a.map(([x, y], i) => [(x + one.b[i][0]) / 2, (y + one.b[i][1]) / 2]));
+      one.out = out(); one.off = again && dying(-.12 + .1 * rnd());
+      [one.red, one.white] = [red, white].map((into) => inked(one, name, into));
     }
-    const outline = ({ a, b, way, time }, p) => { // a stroke as far as the pen has come
-      const i = Math.max(1, time.findIndex((v) => v >= p)), to = way[i - 1] + (way[i] - way[i - 1]) * clip((p - time[i - 1]) / (time[i] - time[i - 1] || 1)), done = way.filter((v) => v < to).length;
-      return `${path([...a.slice(0, done), spot(a, way, to), spot(b, way, to), ...b.slice(0, done).reverse()])}Z`;
-    };
     // The white one begins while the red is still going, so that half of it is left to write when everything else has ended.
     const LAST = Math.max(...still.map(({ go, gone }) => go + gone), ...real.map((one) => one.end), ...written.map((one) => one.out.at(-1) + .11)) - SIGNED / 2, END = LAST + SIGNED + .03;
-    const write = (one, { whole, now }, p, light) => {
-      hide(whole, p < 1 || light <= 0);
-      if (light < 1 || whole.seen) whole.setAttribute('opacity', (whole.seen = light).toFixed(3));
-      if (!now) return;
-      hide(now, p <= 0 || p >= 1);
-      if (!now.off) now.setAttribute('d', outline(one, p));
-    };
-
     // ---- the small wall: at first it lies exactly on the page, then it shrinks along the right edge
     const tiny = view && make('g', {}, svg), wall = parts.filter((e) => e.part === 'view' && !e.words);
     if (view) {
@@ -592,7 +648,6 @@
       for (const { path: d } of [...strokes, ...dots]) make('path', { d }, tiny.name);
     }
 
-    const hide = (node, no) => { if (node.off !== no) { node.off = no; node.style.display = no ? 'none' : ''; } };
     function render(t, clock) { // everything as it is at one moment; nothing is remembered but what is already on the screen
       for (const one of real) come(one, t);
       for (const e of still) {
@@ -617,7 +672,7 @@
       }
       // The red signature is written, and flickers out with the rest, every stroke at its own tempo. Then the white one, in its own time.
       const first = (t / DRAWN - WRITE[0]) / (WRITE[1] - WRITE[0]), last = clip((t - LAST) / SIGNED);
-      for (const one of written) { write(one, one.red, reached(one, first), glow(one, t)); write(one, one.white, reached(one, last), 1); }
+      for (const one of written) { write(one, one.red, reached(one, first), glow(one, t)); again && t < .3 ? write(one, one.white, 1, left(one.off, t)) : write(one, one.white, reached(one, last), 1); }
       if (view) {
         const small = both(clip((t - .55) / .5)), k = Math.exp(Math.log(view.k) * small), top = view.y * (1 - k) / (1 - view.k), none = t < .55 || t >= 1.62;
         hide(tiny, none); hide(tiny.name, small < .6);
@@ -627,19 +682,23 @@
 
     // ---- the clock: no jump after a slow moment, and it waits a little for works that are not loaded yet, while the drawing stays alive
     const files = [...document.querySelectorAll('.piece:not(.album) img')].filter((file) => file.getBoundingClientRect().top < innerHeight);
-    let t = 0, clock = 0, waited = 0, before;
-    render(0, 0);
+    let t = again ? -AWAY : 0, clock = 0, waited = 0, before;
+    render(t, 0);
     requestAnimationFrame(function next(now) {
       if (over.signal.aborted) return;
       const real = Math.max(0, now - (before ?? now)) / 1000, passed = Math.min(.04, real);
       before = now; clock += passed;
       if (t <= HOLD && t + passed > HOLD) seen(); // the drawing is there: whoever leaves now does not get it again
       if (t + passed > HOLD && t <= HOLD && waited < 2.5 && files.some((file) => !file.complete)) waited += real; else t += passed;
-      if (!shown && elsewhere()) return end();
-      shown = t > 0;
-      if (t >= END) return end();
+      if (!run.shown && elsewhere()) return end();
+      run.shown ||= t > 0;
+      if (t >= END) { end(); dim(); return; }
       try { render(t, clock); } catch { return end(); }
       requestAnimationFrame(next);
     });
   }
+
+  const first = !window.pen; // or the wall has loaded this file too, while the one of the head was still on its way
+  window.pen = { hold };
+  if (first && window.opening) open(window.opening);
 })();

@@ -9,36 +9,54 @@
 <meta property="og:description" content="Drawings, paintings and photographs.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:,">
-<script>try { if (localStorage.light) document.documentElement.classList.add('light'); } catch {}</script>
 <script>
-// The opening is seen once on each device, and always with #opening. Any press, key or turn of the wheel ends it, also while it is
-// still on its way, and if it does not come within four seconds, the page is there without it.
+// White or black as the device has it, also when that changes, until somebody chooses with the word on the page (wall.js).
+((page, device) => {
+  const show = () => {
+    let own;
+    try { own = localStorage.light; } catch {} // some browsers forbid it
+    page.classList.toggle('light', own ? own === '1' : device.matches);
+  };
+  show();
+  device.addEventListener?.('change', show);
+})(document.documentElement, matchMedia('(prefers-color-scheme: light)'));
+</script>
+<script>
+// The opening is seen once on each device, again by whoever holds the signature (wall.js), and always with #opening. Any press, key
+// or turn of the wheel ends it, also while it is still on its way, and if it does not come within four seconds, the page is there without it.
 ((page, seen) => {
   addEventListener('hashchange', () => { if (location.hash === '#opening') location.reload(); });
   try { seen = localStorage.opened; } catch {}
-  const calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active), print');
-  if ((seen && location.hash !== '#opening') || calm.matches) return;
   if (!AbortSignal.abort) return; // such an old browser could not take its listeners back, and would swallow every click
-  const over = window.opening = new AbortController(), { signal } = over, end = () => over.abort();
-  page.classList.add('opening');
-  signal.addEventListener('abort', () => page.classList.remove('opening'), { once: true });
-  calm.addEventListener('change', end, { signal });
-  // A click of its own comes from a voice or a screen reader, which knows what it presses.
-  for (const event of ['keydown', 'wheel', 'beforeprint', 'click']) addEventListener(event, end, { capture: true, passive: true, signal });
-  addEventListener('pointerdown', ({ target }) => {
-    end();
-    if (target.closest('a, button')) return;
-    // The click of a finger comes a moment later, when all is there. It must not press what could not be seen.
-    const click = new AbortController(), once = { capture: true, signal: click.signal };
-    for (const event of ['pointerdown', 'pointercancel', 'keydown']) addEventListener(event, () => click.abort(), once);
-    addEventListener('click', (event) => {
-      click.abort();
-      if (event.detail) { event.preventDefault(); event.stopImmediatePropagation(); } // 0: of a voice or a screen reader again
-    }, once);
-  }, { capture: true, signal });
-  window.late = setTimeout(end, 4000);
+  const calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active), print');
   window.built = new Promise((ready) => addEventListener('DOMContentLoaded', ready)); // then the script of the wall has run too
-  document.head.append(Object.assign(document.createElement('script'), { src: 'opening.js', onerror: end }));
+  const begin = window.begin = () => {
+    if (calm.matches) return;
+    const over = window.opening = new AbortController(), { signal } = over, end = () => over.abort();
+    page.classList.add('opening');
+    signal.addEventListener('abort', () => page.classList.remove('opening'), { once: true });
+    calm.addEventListener('change', end, { signal });
+    for (const event of ['wheel', 'beforeprint']) addEventListener(event, end, { capture: true, passive: true, signal });
+    addEventListener('keydown', ({ repeat }) => repeat || end(), { capture: true, signal }); // a key that is still held is no new one
+    // A click of its own (0) comes from a voice or a screen reader, which knows what it presses. Any other had a press before it.
+    addEventListener('click', ({ detail }) => detail || end(), { capture: true, signal });
+    addEventListener('pointerdown', ({ target }) => {
+      end();
+      if (target.closest('a, button, footer div > span')) return;
+      // The click of a finger comes a moment later, when all is there. It must not press what could not be seen.
+      const click = new AbortController(), once = { capture: true, signal: click.signal };
+      for (const event of ['pointerdown', 'pointercancel', 'keydown']) addEventListener(event, () => click.abort(), once);
+      addEventListener('click', (event) => {
+        click.abort();
+        if (event.detail) { event.preventDefault(); event.stopImmediatePropagation(); } // 0: of a voice or a screen reader again
+      }, once);
+    }, { capture: true, signal });
+    return over;
+  };
+  const over = (!seen || location.hash === '#opening') && begin();
+  if (!over) return;
+  window.late = setTimeout(() => over.abort(), 4000);
+  document.head.append(Object.assign(document.createElement('script'), { src: 'opening.js', onerror: () => over.abort() }));
 })(document.documentElement);
 </script>
 <link rel="stylesheet" href="style.css">

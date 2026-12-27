@@ -119,13 +119,23 @@ dialog.addEventListener('touchend', (event) => {
   show(now - Math.sign(way));
 });
 
-// The site opens black. "Light mode" turns it white, "dark mode" black again, and this browser remembers it.
+// The site opens as the device has it (index.html). "Light mode" turns it white, "dark mode" black, and this browser remembers
+// what differs from the device; whoever goes back to the same follows the device again.
 const page = document.documentElement;
 onPress(document.querySelector('footer button'), (event) => {
   note(event); // a double click counts once
   const light = page.classList.toggle('light');
-  try { if (light) localStorage.light = 1; else localStorage.removeItem('light'); } catch {} // some browsers forbid it
+  try { if (light === matchMedia('(prefers-color-scheme: light)').matches) localStorage.removeItem('light'); else localStorage.light = +light; } catch {} // some browsers forbid it
 });
+
+// A press spreads the name around its U and V, and it stays so until the next one. A mouse has spread it already by pointing at it;
+// there the second press closes it at once, and not only when the pointer leaves.
+const name = document.querySelector('footer div > span');
+onPress(name, (event) => {
+  note(event); // a double click counts once
+  name.classList.toggle('shut', !name.classList.toggle('apart'));
+});
+name.addEventListener('pointerenter', () => name.classList.remove('shut'));
 
 // A click on the address copies it, and says so beside it. Where a browser forbids that, a letter to it opens instead.
 const mail = document.querySelector('footer a'), told = document.querySelector('footer output');
@@ -140,6 +150,50 @@ mail.addEventListener('click', async (event) => {
   clearTimeout(silence);
   silence = setTimeout(() => { told.value = ''; }, 1500);
 });
+
+// Whoever holds the signature, with the pointer, or with Enter or the space bar, sees it written again, and then the opening
+// (opening.js, loaded as soon as somebody comes near). Not where the opening never plays.
+const sign = document.querySelector('h1 img'), calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+if (window.begin) {
+  let pen, held;
+  const offer = () => { // a button only while it does something
+    held?.abort();
+    if (calm.matches) {
+      for (const name of ['tabindex', 'role', 'aria-description']) sign.removeAttribute(name);
+      for (const slow of sign.getAnimations()) slow.cancel(); // it may be on its way to the grey
+    } else for (const [name, value] of [['tabindex', 0], ['role', 'button'], ['aria-description', 'Hold to see the opening again']]) sign.setAttribute(name, value);
+  };
+  // The name with "?" is one of its own, so that no older copy answers which the browser had kept from before an update.
+  const near = () => pen = calm.matches ? null : pen || (window.pen ? Promise.resolve() : new Promise((ready, fail) => {
+    document.head.append(Object.assign(document.createElement('script'), { src: 'opening.js?hold', onload: () => window.pen ? ready() : fail(), onerror: fail }));
+  })).catch(() => { pen = null; });
+  const hold = async (by) => {
+    held?.abort(); // one hand at a time
+    const now = held = new AbortController(), { signal } = now, end = () => now.abort();
+    for (const event of ['pointerup', 'pointercancel', 'keyup']) addEventListener(event, (one) => { if (one.key === by.key && one.pointerId === by.pointerId) end(); }, { signal }); // the same finger, the same key
+    for (const event of ['blur', 'resize']) addEventListener(event, end, { signal });
+    sign.addEventListener('blur', end, { signal }); // somebody goes on to a piece
+    signal.addEventListener('abort', () => sign.classList.remove('held'));
+    sign.classList.add('held');
+    await near();
+    if (!signal.aborted) await window.pen?.hold(signal).catch(() => {});
+    end();
+  };
+  offer();
+  calm.addEventListener('change', offer);
+  sign.draggable = false;
+  sign.addEventListener('pointerenter', near);
+  sign.addEventListener('focus', near);
+  sign.addEventListener('pointerdown', (event) => { if (!calm.matches && event.isPrimary && !event.button && !event.ctrlKey) hold(event); });
+  sign.addEventListener('click', (event) => { if (!calm.matches && !event.detail) hold(event); }); // from a voice or a screen reader, which cannot hold
+  sign.addEventListener('keydown', (event) => {
+    if (calm.matches || !/^(Enter| )$/.test(event.key) || event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault(); // the space bar would turn the page
+    if (!event.repeat) hold(event);
+  });
+  // what a system does with a picture that is held: a menu, a selection
+  for (const event of ['contextmenu', 'selectstart']) sign.addEventListener(event, (one) => { if (held && !held.signal.aborted) one.preventDefault(); });
+}
 
 // The dot that stands for the pointer of a mouse. It is moved in the event itself, not a frame later. An open piece lies above
 // everything else, so the dot goes into it.

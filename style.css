@@ -44,7 +44,7 @@ main { width: calc(var(--across) * var(--cell)); margin-inline: var(--side) 0; p
 :focus-visible { outline: 0; }
 @media (forced-colors: active) { :focus-visible { outline: 2px solid; outline-offset: 2px; } } /* there the system chooses all colours */
 /* No lines: only for the keyboard, all pictures but the one that one is on step back. */
-html:not(.mouse) main:has(:focus-visible) a:not(:focus-visible) img { opacity: .3; }
+html:not(.mouse) main:has(a:focus-visible) a:not(:focus-visible) img { opacity: .3; }
 @supports not selector(:has(a)) { html:not(.mouse) main a:focus-visible img { opacity: .3; } } /* older browsers: that one itself */
 
 /* Whole pixels, so that no edge is soft. (Safari 15.4 to 15.6 knows round() but not cqw.) */
@@ -94,6 +94,13 @@ html:not(.light) h1 img { filter: brightness(0) invert(1); }
 @media print, (forced-colors: active) and (prefers-color-scheme: light) { html:not(.light) h1 img { filter: none; } }
 @media (forced-colors: active) and (prefers-color-scheme: dark) { html.light h1 img { filter: brightness(0) invert(1); } }
 h1 img { display: block; height: var(--sign); width: auto; margin: 0 calc(-1 * var(--tail, 0px)) calc(var(--sign) / -2) auto; }
+/* It rests in a grey 15 % weaker than that of the words, and has its full white only while it is written: at the end of the opening, and for whoever
+   holds it. So it is a button, and a finger that stays on it must not call up the menu of a picture. */
+h1 img { opacity: .544; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.light h1 img { opacity: .588; }
+h1 [role] { cursor: pointer; }
+@media print, (forced-colors: active) { html:root h1 img { opacity: 1; } }
+html:not(.mouse) h1 img:focus-visible:not(.held) { opacity: 1; } /* from the keyboard, as the words */
 
 /* The last row, on the two edges of the wall: who, where to write, and black or white on the left; what on the right, under
    the signature. The last line stands where the words of any row stand. */
@@ -103,22 +110,28 @@ footer {
 }
 footer div { display: grid; justify-items: start; }
 footer div > span { position: relative; z-index: 2; } /* the place to tap of the address ends below the name, */
-footer a { z-index: 1; } /* and it takes in the feet of its brackets, down to the middle of the space above the next line */
+footer a { display: block; z-index: 1; } /* and it takes in the feet of its brackets, down to the middle of the space above the next line */
 footer p { position: relative; }
 footer output { position: absolute; left: calc(100% + 1.5em); bottom: 0; color: var(--ink); } /* "copied", beside the address, for a moment */
 footer :is(b, i) { font-weight: inherit; font-style: normal; position: relative; pointer-events: none; } /* only the whole name feels the pointer: a letter that moves away would flicker */
 footer a, footer button { position: relative; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--word); text-decoration: none; cursor: pointer; }
-footer a::after, footer button::after { content: ""; position: absolute; inset: -1rem -.6rem -.45em; } /* a larger place to tap */
+footer a::after, footer button::after { content: ""; position: absolute; inset: -1rem -.6rem -.3em; } /* a larger place to tap */
 footer button::after { inset: 0 -.6rem -1rem; }
 .light button span:first-child, html:not(.light) button span + span { display: none; } /* it names the other one */
 
 /* Under the pointer, or reached with the keyboard, a word turns to the full white. */
 :is(.album a, footer a, button):active, html:not(.mouse) :is(.album a, footer a, button):focus-visible { color: var(--ink); }
 @media (hover: hover) {
-  html:not(.still) :is(.album a, footer a, button):hover, footer span:hover b { color: var(--ink); } /* not under a pointer left lying while keys are used */
-  footer span:hover i { left: -1.6em; } /* in the name, U and V stay where they are; the rest makes room on both sides */
-  footer span:hover b + i { left: 1.6em; }
+  html:not(.still) :is(.album a, footer a, button):hover { color: var(--ink); } /* not under a pointer left lying while keys are used */
+  footer span:hover:not(.shut) { --apart: 1.6em; --uv: var(--ink); }
 }
+footer .apart { --apart: 1.6em; --uv: var(--ink); } /* pressed (wall.js): the same, and it stays */
+footer b { color: var(--uv, inherit); } /* in the name, U and V stay where they are; the rest makes room on both sides */
+footer i { left: calc(-1 * var(--apart, 0em)); }
+footer b + i { left: var(--apart, 0em); }
+footer div > span::after { position: absolute; inset: 0 calc(-1 * var(--apart, 0em)); }
+footer .apart::after { content: ""; } /* the letters that moved away can be pressed too */
+@media (pointer: coarse) { footer div > span::after { content: ""; inset: -.6rem calc(-.6rem - var(--apart, 0em)) 0; } } /* a larger place to tap */
 
 /* The pointer of a mouse is a small dot in the opposite colour of whatever lies under it. The script moves it. Whoever asked
    the system for more contrast keeps the system's own, and so does a tablet, which draws a dot itself. */
@@ -206,6 +219,9 @@ body > svg {
 @media (max-resolution: 1.4dppx) { body > svg { --thin: #b3261b; --dim: #741b14; } } /* a line cannot be thinner than a point of the screen, so it is fainter */
 .light body > svg { --red: #e0200f; --note: #c8180a; --dim: #eb9d96; --pen: #222; }
 @media (max-resolution: 1.4dppx) { .light body > svg { --thin: #ec6f63; --dim: #f4c4bf; } }
+/* Held: the white lies over the wall, and of the two the one farther from the ground is seen; so it takes the place of the grey. */
+body > svg.held { z-index: 1; background: var(--ground); mix-blend-mode: lighten; }
+.light body > svg.held { mix-blend-mode: darken; }
 body > svg .t { stroke: var(--thin, var(--red)); }
 body > svg .d { stroke: var(--dim); }
 body > svg rect { fill: var(--ground); stroke: none; }
