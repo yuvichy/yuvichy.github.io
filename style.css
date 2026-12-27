@@ -68,9 +68,10 @@ h1, .album {
 span { display: block; margin-right: -.1em; } /* no spacing after the last letter */
 span::before { content: ""; display: inline-block; height: 1.55em; }
 
-/* The signature ends on the right edge, stands on the lower one like the words, and closes the rectangle. */
+/* The signature is written on the lower edge, the line of the words: its last dot is the corner of the rectangle, and its
+   loops hang below, .4 of its height. */
 h1 { flex: 1; align-self: end; text-align: right; padding: 0 var(--inset) calc(var(--size) / 2) 0; }
-h1 img { display: block; height: calc(.6 * var(--size)); width: auto; margin-left: auto; }
+h1 img { display: block; height: var(--size); width: auto; margin: 0 0 calc(-.4 * var(--size)) auto; }
 
 /* An album is its word, in the place of a square piece. */
 .album a:first-child {
