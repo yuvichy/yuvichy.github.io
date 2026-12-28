@@ -63,14 +63,6 @@ function leave() {
   links[now].parentElement.firstElementChild.focus();
 }
 
-function roman(number) {
-  let text = '';
-  for (const [sign, value] of Object.entries({ c: 100, xc: 90, l: 50, xl: 40, x: 10, ix: 9, v: 5, iv: 4, i: 1 })) {
-    for (; number >= value; number -= value) text += sign;
-  }
-  return text;
-}
-
 function show(n) {
   if (!links[n]) return;
   now = n;
@@ -79,7 +71,7 @@ function show(n) {
   frame.style.setProperty('--shape', width / height);
   frame.style.setProperty('--file', `${width}px`);
   const album = [...links[n].parentElement.children], place = album.indexOf(links[n]) + 1;
-  count.textContent = album.length > 1 ? roman(album.length) : '';
+  count.textContent = album.length > 1 ? album.length : '';
   label.textContent = links[n].dataset.label ?? '';
   said.value = [small.alt, label.textContent, album.length > 1 && `${place} of ${album.length}`].filter(Boolean).join(', ');
   // The arrows stay inside an album. One that has nowhere to go is not there.
