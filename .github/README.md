@@ -95,10 +95,10 @@ A partially written stroke is drawn as its own outline, truncated on both sides 
 The signature was written in ink and traced from an image of 2331 × 1179 px. Each stroke began as a coarse polyline and was moved iteratively to the centroid of the ink across the line. The width at $s$ is the integral of the darkness $D$, between 0 and 1, along the normal $n$ of the centerline $p$,
 
 ```math
-b(s) = \int_{-\alpha}^{\beta} D\big(p(s) + u\,n(s)\big)\,du ,
+b(s) = \int D\big(p(s) + u\,n(s)\big)\,du ,
 ```
 
-where $\alpha$ and $\beta$ reach to the end of the ink or halfway to a neighboring stroke. This retains the partially covered pixels that a threshold would discard. In a hairline these are a large part of the ink. The stored width is at least 1.3 px and is varied by smoothed noise with a standard deviation of 5%. The long horizontal stroke was straightened to coincide with the baseline of the words, and the correction was propagated smoothly to the strokes around it. The last letter is aligned with the right margin, and 9.4% of the ink extends beyond it.
+taken on both sides to the end of the ink or halfway to a neighboring stroke. This retains the partially covered pixels that a threshold would discard. In a hairline these are a large part of the ink. The stored width is at least 1.3 px and is varied by smoothed noise with a standard deviation of 5%. The long horizontal stroke was straightened to coincide with the baseline of the words, and the correction was propagated smoothly to the strokes around it. The last letter is aligned with the right margin, and 9.4% of the ink extends beyond it.
 
 Each stroke is stored as a closed quadratic B-spline whose control points correspond in pairs across the path of the pen.
 
