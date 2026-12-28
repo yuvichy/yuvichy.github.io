@@ -3,22 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yuvraj Chaudhary</title>
+<script>document.title = 'yuvraj chaudhary';</script>
+<!-- Not as an element: else a link in a message would show the name too, under the signature. Messages does not run this script. -->
 <meta name="description" content="Drawings, paintings and photographs.">
-<meta property="og:title" content="Yuvraj Chaudhary">
 <meta property="og:description" content="Drawings, paintings and photographs.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:,">
+<meta property="og:url" content="https://yuvrajchaudhary.com/">
+<meta property="og:image" content="https://yuvrajchaudhary.com/link.png">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="The signature of Yuvraj Chaudhary">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="home.png">
 <script>
 // White, whatever the device prefers, but for who chose black with the word on the page (wall.js).
 try { if (localStorage.light === '0') document.documentElement.classList.remove('light'); } catch {} // some browsers forbid it
 </script>
 <script>
-// The opening is seen once on each device, again by whoever holds the signature (wall.js), and always with #opening. Any press, key
-// or turn of the wheel ends it, also while it is still on its way, and if it does not come within four seconds, the page is there without it.
+// The opening is seen once in each tab: not when it is loaded again, but whenever the site is opened anew. Again by whoever holds the
+// signature (wall.js), and always with #opening. Any press, key or turn of the wheel ends it, also
+// while it is still on its way, and if it does not come within four seconds, the page is there without it.
 ((page, seen) => {
   addEventListener('hashchange', () => { if (location.hash === '#opening') location.reload(); });
-  try { seen = localStorage.opened; } catch {}
+  try { seen = sessionStorage.opened; localStorage.removeItem('opened'); } catch {} // the second: until Dec 27, 2026 it was once on each device
   if (!AbortSignal.abort) return; // such an old browser could not take its listeners back, and would swallow every click
   const calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active), print');
   window.built = new Promise((ready) => addEventListener('DOMContentLoaded', ready)); // then the script of the wall has run too
@@ -34,7 +43,7 @@ try { if (localStorage.light === '0') document.documentElement.classList.remove(
     addEventListener('click', ({ detail }) => detail || end(), { capture: true, signal });
     addEventListener('pointerdown', ({ target }) => {
       end();
-      if (target.closest('a, button, footer div > span')) return;
+      if (target.closest('a, button')) return;
       // The click of a finger comes a moment later, when all is there. It must not press what could not be seen.
       const click = new AbortController(), once = { capture: true, signal: click.signal };
       for (const event of ['pointerdown', 'pointercancel', 'keydown']) addEventListener(event, () => click.abort(), once);

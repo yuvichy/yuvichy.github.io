@@ -1,12 +1,11 @@
 // The opening. The page shows how it is built: a drawing in red arrives, the pieces and words flicker in where it says, the red
 // goes, and the signature is written last, in full white; then it dims to the grey of the words. The head of the page loads this
-// file where the opening is to be seen: once on each device, always with #opening, never with reduced motion. The wall loads it for
+// file where the opening is to be seen: once in each tab, always with #opening, never with reduced motion. The wall loads it for
 // whoever holds the signature: then it is written over its grey, and with the last dot the opening begins again. Every number is
 // read from the page as it stands in this window.
 (() => {
   const REAL = '.piece, footer div > span, footer p, footer button, footer > span', PEN = 1.84, HELD = 1.1; // seconds that the signature takes: in the opening, but for its slower end, and while it is held
-  const seen = () => { try { localStorage.opened = 1; } catch {} }; // some browsers forbid it
-  const elsewhere = () => { try { return localStorage.opened && location.hash !== '#opening'; } catch {} }; // in another tab, while this one waited
+  const seen = () => { try { sessionStorage.opened = 1; } catch {} }; // some browsers forbid it
   // At the end the signature has its full white for a moment more, then it slowly takes the grey of the words.
   const dim = () => document.querySelector('h1 img').animate([{ opacity: 1, offset: 0 }], { delay: 400, duration: 1600, fill: 'backwards', easing: 'ease-in-out' });
 
@@ -612,7 +611,6 @@
       t -= one.late;
       if (t >= whole) { style.opacity = 1; style.clipPath = ''; style.pointerEvents = file && !file.complete ? '' : 'auto'; return; } // no picture there yet: nothing to press
       if (t < last) {
-        if (node.matches('.apart')) node.classList.remove('apart'); // the name comes back as it was at first; it is dark now
         style.opacity = lit(at, t) ? .45 : 0;
         return;
       }
@@ -730,7 +728,6 @@
       before = now; clock += passed;
       if (t <= HOLD && t + passed > HOLD) seen(); // the drawing is there: whoever leaves now does not get it again
       if (t + passed > HOLD && t <= HOLD && waited < 2.5 && files.some((file) => !file.complete)) { waited += real; ahead += passed; } else t += passed;
-      if (!run.shown && elsewhere()) return end();
       run.shown ||= t > 0;
       if (t >= END) { end(); dim(); return; }
       try { render(t, clock); } catch { return end(); }

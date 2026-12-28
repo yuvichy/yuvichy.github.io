@@ -109,7 +109,7 @@ footer {
   display: flex; justify-content: space-between; align-items: end;
 }
 footer div { display: grid; justify-items: start; }
-footer div > span { position: relative; z-index: 2; } /* the place to tap of the address ends below the name, */
+footer div > span { position: relative; z-index: 2; -webkit-user-select: none; user-select: none; } /* the place to tap of the address ends below the name, */
 footer a { display: block; z-index: 1; } /* and it takes in the feet of its brackets, down to the middle of the space above the next line */
 footer p { position: relative; }
 footer output { position: absolute; left: calc(100% + 1.5em); bottom: 0; color: var(--ink); } /* "copied", beside the address, for a moment */
@@ -123,9 +123,9 @@ footer button::after { inset: 0 -.6rem -1rem; }
 :is(.album a, footer a, button):active, html:not(.mouse) :is(.album a, footer a, button):focus-visible { color: var(--ink); }
 @media (hover: hover) {
   html:not(.still) :is(.album a, footer a, button):hover { color: var(--ink); } /* not under a pointer left lying while keys are used */
-  footer span:hover:not(.shut) { --apart: 1.6em; --uv: var(--ink); }
+  footer span:hover { --apart: 1.6em; --uv: var(--ink); }
 }
-footer .apart { --apart: 1.6em; --uv: var(--ink); } /* pressed (wall.js): the same, and it stays */
+footer .apart { --apart: 1.6em; --uv: var(--ink); } /* pressed (wall.js): the same, on a phone too */
 footer b { color: var(--uv, inherit); } /* in the name, U and V stay where they are; the rest makes room on both sides */
 footer i { left: calc(-1 * var(--apart, 0em)); }
 footer b + i { left: var(--apart, 0em); }

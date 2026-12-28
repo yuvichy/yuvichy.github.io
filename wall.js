@@ -127,14 +127,14 @@ onPress(document.querySelector('footer button'), (event) => {
   try { if (light) localStorage.removeItem('light'); else localStorage.light = 0; } catch {} // some browsers forbid it
 });
 
-// A press spreads the name around its U and V, and it stays so until the next one. A mouse has spread it already by pointing at it;
-// there the second press closes it at once, and not only when the pointer leaves.
+// The name stays spread around its U and V as long as it is pressed, wherever the pointer goes meanwhile. A mouse spreads it by pointing at it too.
 const name = document.querySelector('footer div > span');
-onPress(name, (event) => {
-  note(event); // a double click counts once
-  name.classList.toggle('shut', !name.classList.toggle('apart'));
+name.addEventListener('pointerdown', (event) => {
+  if (event.button || event.ctrlKey) return;
+  name.setPointerCapture(event.pointerId);
+  name.classList.add('apart');
 });
-name.addEventListener('pointerenter', () => name.classList.remove('shut'));
+name.addEventListener('lostpointercapture', () => name.classList.remove('apart')); // let go, or taken away by the system
 
 // A click on the address copies it, and says so beside it. Where a browser forbids that, a letter to it opens instead.
 const mail = document.querySelector('footer a'), told = document.querySelector('footer output');
