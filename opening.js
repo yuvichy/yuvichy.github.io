@@ -1,13 +1,11 @@
 // The opening. The page shows how it is built: a drawing in red arrives, the pieces and words flicker in where it says, the red
-// goes, and the signature is written last, in full white; then it dims to the grey of the words. The head of the page loads this
+// goes, and the signature is written last, in full white, and stays so. The head of the page loads this
 // file where the opening is to be seen: once in each tab, always with #opening, never with reduced motion. The wall loads it for
 // whoever holds the signature: then it is unwritten, and with the last dot the opening begins again. Every number is
 // read from the page as it stands in this window.
 (() => {
   const REAL = '.piece, footer div > span, footer p, footer button, footer > span', PEN = 1.84, HELD = 1.1; // seconds that the signature takes: in the opening, but for its slower end, and while it is held
   const seen = () => { try { sessionStorage.opened = 1; } catch {} }; // some browsers forbid it
-  // At the end the signature has its full white for a moment more, then it slowly takes the grey of the words.
-  const dim = () => document.querySelector('h1 img').animate([{ opacity: 1, offset: 0 }], { delay: 400, duration: 1600, fill: 'backwards', easing: 'ease-in-out' });
 
   let file; // the signature as text
   const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -105,18 +103,15 @@
   // Whoever holds the signature sees it unwritten, from left to right: each stroke goes from where it began, in the order of the hand,
   // but for the long line, which would leave a hole ahead of the letters; it runs out last. With the last dot the opening begins again.
   // Whoever lets go before that sees the pen come back, faster, until all is there again.
-  let held, light, gone = 0; // its drawing, how strong it stood there, and how much of it is unwritten
+  let held, gone = 0; // its drawing, and how much of it is unwritten
   async function hold(signal) {
     await ready();
     if (signal.aborted) return;
     const sign = document.querySelector('h1 img'), place = () => { const { x, y, width } = sign.getBoundingClientRect(); return [x + scrollX, y + scrollY, width].map(Math.round).join(); }, stood = place();
     const drawing = draw(file), { strokes, name } = drawing, line = strokes[11], svg = sheet(drawing), into = small(svg, drawing);
     const order = drawing.written.filter((one) => one !== line); order.splice(-1, 0, line);
-    if (!held) light = getComputedStyle(sign).opacity; // it may still be on its way to the grey
-    for (const slow of sign.getAnimations()) slow.cancel();
     held?.remove(); // or the pen was still on its way back
     held = svg;
-    svg.style.opacity = light;
     sign.style.opacity = 0;
     pace(order);
     for (const one of order) one.white = inked(one, name, into);
@@ -129,13 +124,10 @@
       const passed = Math.min(.04, Math.max(0, now - (before ?? now)) / 1000), back = signal.aborted || document.querySelector('dialog[open]'); before = now;
       if (back) done();
       gone += (back ? -3 : 1) * passed / HELD;
-      if (back && (gone <= 0 || place() !== stood || quiet())) {
-        over();
-        if (light - getComputedStyle(sign).opacity > .02 && !quiet()) sign.animate([{ opacity: light, offset: 0 }], 600);
-        return;
-      }
+      if (back && (gone <= 0 || place() !== stood || quiet())) return over();
       if (gone < 1) { unwrite(); return requestAnimationFrame(next); }
       const opening = window.begin();
+      document.documentElement.classList.add('mouse'); // a key has done its work: its sign would turn the new signature grey
       if (opening) open(opening, drawing);
       over();
       done();
@@ -850,7 +842,7 @@
       if (t <= HOLD && t + on > HOLD) seen(); // the drawing is there: whoever leaves now does not get it again
       t += on;
       run.shown ||= t > 0;
-      if (t >= END) { end(); dim(); return; }
+      if (t >= END) return end();
       try { render(t, clock); } catch { return end(); }
       requestAnimationFrame(next);
     });

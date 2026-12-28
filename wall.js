@@ -164,10 +164,8 @@ if (window.begin) {
   let pen, held;
   const offer = () => { // a button only while it does something
     held?.abort();
-    if (calm.matches) {
-      for (const name of ['tabindex', 'role', 'aria-description']) sign.removeAttribute(name);
-      for (const slow of sign.getAnimations()) slow.cancel(); // it may be on its way to the grey
-    } else for (const [name, value] of [['tabindex', 0], ['role', 'button'], ['aria-description', 'Hold to see the opening again']]) sign.setAttribute(name, value);
+    if (calm.matches) for (const name of ['tabindex', 'role', 'aria-description']) sign.removeAttribute(name);
+    else for (const [name, value] of [['tabindex', 0], ['role', 'button'], ['aria-description', 'Hold to see the opening again']]) sign.setAttribute(name, value);
   };
   // The name with "?" is one of its own, so that no older copy answers which the browser had kept from before an update.
   const near = () => pen = calm.matches ? null : pen || (window.pen ? Promise.resolve() : new Promise((ready, fail) => {

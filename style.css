@@ -99,13 +99,12 @@ html:not(.light) h1 img { filter: brightness(0) invert(1); }
 @media print, (forced-colors: active) and (prefers-color-scheme: light) { html:not(.light) h1 img { filter: none; } }
 @media (forced-colors: active) and (prefers-color-scheme: dark) { html.light h1 img { filter: brightness(0) invert(1); } }
 h1 img { display: block; height: var(--sign); width: var(--name, auto); margin: 0 calc(-1 * var(--tail, 0px)) calc(var(--sign) / -2) auto; }
-/* It rests in a grey 15 % weaker than that of the words, and has its full white only while it is written, at the end of the opening. Whoever
-   holds it brings that back, so it is a button, and a finger that stays on it must not call up the menu of a picture. */
-h1 img { opacity: .626; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.light h1 img { opacity: .676; }
+/* In full black or white, always. Whoever holds it brings the opening back, so it is a button, and a finger that stays on it must not
+   call up the menu of a picture. */
+h1 img { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 h1 [role] { cursor: pointer; }
 @media print, (forced-colors: active) { html:root h1 img { opacity: 1 !important; } } /* also while it is held, when its strokes stand there instead */
-html:not(.mouse) h1 img:focus-visible { opacity: 1; } /* from the keyboard, as the words */
+html:not(.mouse) h1 img:focus-visible { opacity: .5; } /* the sign for who moves with the keyboard */
 
 /* The last row, on the two edges of the wall: who, where to write, and black or white on the left; what on the right, under
    the signature. The last line stands where the words of any row stand. */
@@ -231,7 +230,7 @@ body > svg {
   position: absolute; z-index: -1; top: 0; left: 0; pointer-events: none; -webkit-user-select: none; user-select: none; fill: none; stroke: var(--red);
 }
 @media (max-resolution: 1.4dppx) { body > svg { --thin: #b3261b; --dim: #741b14; } } /* a line cannot be thinner than a point of the screen, so it is fainter */
-.light body > svg { --red: #e0200f; --note: #c8180a; --dim: #eb9d96; --pen: #222; }
+.light body > svg { --red: #e0200f; --note: #c8180a; --dim: #eb9d96; --pen: #000; }
 @media (max-resolution: 1.4dppx) { .light body > svg { --thin: #ec6f63; --dim: #f4c4bf; } }
 body > svg .t { stroke: var(--thin, var(--red)); }
 body > svg .d { stroke: var(--dim); }
