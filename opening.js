@@ -127,7 +127,6 @@
       if (back && (gone <= 0 || place() !== stood || quiet())) return over();
       if (gone < 1) { unwrite(); return requestAnimationFrame(next); }
       const opening = window.begin();
-      document.documentElement.classList.add('mouse'); // a key has done its work: its sign would turn the new signature grey
       if (opening) open(opening, drawing);
       over();
       done();
