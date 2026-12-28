@@ -380,7 +380,8 @@
     // ---- one point, enlarged: the slant goes through both signatures
     part = 'point';
     const at = (y) => tip[0] + (tip[1] - y) * slope, angle = Math.atan(slope), TAIL = big(tail), r = 90 * s;
-    for (const [y0, y1] of large ? [[0, tip[1] - 3], [tail[1] + 3, TIP[1] - 6], [TAIL[1] + 8, H]] : [[0, tip[1] - 3], [tail[1] + 3, H]]) if (y1 > y0) line(at(y0), y0, at(y1), y1, { dash: AXIS, layer: 'under', slant: true });
+    const enters = Math.max(0, tip[1] - (W - tip[0]) / slope); // where it comes into the window, so that all of its fall can be seen
+    for (const [y0, y1, meets] of [[enters, tip[1] - 3, 'tip'], [tail[1] + 3, large ? TIP[1] - 6 : H, 'foot'], ...large ? [[TAIL[1] + 8, H]] : []]) if (y1 > y0) line(at(y0), y0, at(y1), y1, { dash: AXIS, layer: 'under', slant: true, meets, span: [y0, y1] });
     add('lines', Array.from({ length: 40 }, (_, i) => [R0 + r * Math.sin(angle * i / 39), YC - r * Math.cos(angle * i / 39)]), .5, 'r', '');
     note(R0 + 8, YC - r - 6, `${(angle * 180 / Math.PI).toFixed(1)}°`, { size: 7 });
     if (wide) note(at(TOP + 116 * s) + 11.5 * Math.cos(angle), TOP + 116 * s + 11.5 * Math.sin(angle), 'THE SLANT OF STROKE 13', { turn: angle * 180 / Math.PI - 90 });
@@ -650,6 +651,17 @@
       Object.assign(e, { half: to([W / 2, H / 2]), aim: to([MX, FS]), kind: Math.floor(rnd() * 3), turn: Math.floor(rnd() * 4), wave: (p[0] + p[1]) / 60 });
       if (e.great) [e.go, e.gone] = [e.part === 'big' ? 1.35 : p[0] === q[0] ? 1.38 : 1.49, .42]; // the great lines stay where they stand, and the one through the white signature is the last
     }
+    // The slant through the h stays until the white pen comes to it: from above it falls to the tip, where the pen sets down at that
+    // moment and goes on along it, and from below it closes at the foot exactly when the stroke is written. It goes by what the pen
+    // has written and not by the clock, so the two cannot part.
+    const stem = strokes[12], FALL = .23; // the last in shares of the signature
+    for (const e of still) if (e.meets) [e.go, e.gone] = [0, 0];
+    const closed = ({ meets }, done) => clip((done - stem.from + FALL) / (FALL + (meets === 'foot' ? stem.long : 0)) + 1e-6);
+    const falling = ({ meets, span: [top, foot], points: [a, b], way }, y) => { // a word may lie on it: its parts go as if they were one
+      const down = meets === 'tip', gone = y * y * (down ? 2 - y : 1); // from rest, and still at full speed when they meet the pen
+      const share = clip(((down ? top + (foot - top) * gone : foot - (foot - top) * gone) - a[1]) / (b[1] - a[1]));
+      return share < 1 && down ? cut([a, b], way, share, 1) : share > 0 && !down ? cut([a, b], way, 0, share) : '';
+    };
     // A great line grows shorter from both ends, until it is gone in the middle of the white signature, or above or below it. It may
     // consist of several parts, which go as if they were one.
     const shorter = ({ points: [a, b], way }, p) => {
@@ -688,10 +700,11 @@
     }
 
     function render(t, clock) { // everything as it is at one moment; nothing is remembered but what is already on the screen
+      const first = (t / DRAWN - WRITE[0]) / (WRITE[1] - WRITE[0]), last = reach(Math.max(0, t - LAST)); // how much is written in red and in white
       for (const one of real) come(one, t + ahead);
       for (const e of still) {
         const at = e.by ? t + ahead : t; // the works and their squares go on while the rest waits for a picture
-        const x = clip((at - e.from) / e.long), p = e.ease(x), y = clip((at - e.go - (e.by?.late ?? 0)) / e.gone), q = both(y), none = at < e.from || y >= 1 || (!e.words && x <= 0);
+        const x = clip((at - e.from) / e.long), p = e.ease(x), y = e.meets ? closed(e, last) : clip((at - e.go - (e.by?.late ?? 0)) / e.gone), q = both(y), none = at < e.from || y >= 1 || (!e.words && x <= 0);
         hide(e.node, none);
         if (none) continue;
         if (e.words) {
@@ -705,13 +718,13 @@
         const { half: m, aim } = e, live = e.bar ? 1 + .035 * Math.sin(clock * 13 - e.wave) * clip((at - e.from) / .4) : 1;
         e.node.setAttribute('d', e.bar ? cut(e.points, e.way, 0, Math.max(.001, p * live * (1 - q)))
           : e.great && y > 0 ? shorter(e, soft(y))
+          : e.meets && y > 0 ? falling(e, y)
           : e.frame && p < 1 ? frame(e, p)
           : q > 0 ? cut(e.points, e.way, aim * q, 1 - (1 - aim) * q)
           : e.part === 'window' && p < 1 && m > 0 && m < 1 ? cut(e.points, e.way, 0, m * p) + cut(e.points, e.way, 1 - (1 - m) * p, 1)
           : cut(e.points, e.way, 0, p));
       }
       // The red signature is written, and flickers out with the rest, every stroke at its own tempo. Then the white one, in its own time.
-      const first = (t / DRAWN - WRITE[0]) / (WRITE[1] - WRITE[0]), last = reach(Math.max(0, t - LAST));
       for (const one of written) { write(one, one.red, reached(one, first), glow(one, t)); again && t < .3 ? write(one, one.white, 1, left(one.off, t)) : write(one, one.white, reached(one, last), 1); }
       if (view) {
         const small = both(clip((t - .55) / .5)), k = Math.exp(Math.log(view.k) * small), top = view.y * (1 - k) / (1 - view.k), none = t < .55 || t >= 1.52;
