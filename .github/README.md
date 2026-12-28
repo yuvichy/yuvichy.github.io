@@ -21,7 +21,7 @@ so that $w'h' = S^2$ and aspect ratio does not decide how large a work appears. 
 $S$, the side of a square work, is the module. In windows wider than 1000 and higher than 500 pixels a place is $2.475 S$ wide and $2S$ high, the type is $0.205 S$ but at least 11 pixels, and the ink of the signature is $S$ high. With $W$ and $H$ the window in pixels,
 
 ```math
-S = \min\big( [\,1\,\mathrm{rem} + 0.026\,W\,]_2,\ \lfloor R \rfloor_2 \big),
+S = \min\big( 1\,\mathrm{rem} + 0.026\,W,\ R \big),
 ```
 
 ```math
@@ -35,7 +35,7 @@ R_y &= \frac{H - 0.04\min(W,H)}{8} .
 \end{aligned}
 ```
 
-$R_x$ is the room for nine columns, $R_y$ that for four rows, the last of them text. $[x]_2$ is the nearest even number and $\lfloor x \rfloor_2$ the next lower one: with an even $S$, the center line and the edges of a square fall on whole pixels. The other heights are rounded too, so on a laptop areas deviate from $S^2$ by up to 3%.
+$R_x$ is the room for nine columns, $R_y$ that for four rows, the last of them text. The first term of $S$ is rounded to the nearest even number and the second down to an even one: with an even $S$, the center line and the edges of a square fall on whole pixels. The other heights are rounded too, so on a laptop areas deviate from $S^2$ by up to 3%.
 
 Narrower windows have six columns, or still nine if they are low, and four below 600 pixels. Since 25 is not a multiple of 9, 6 or 4, the last row always has a gap, and the signature hangs in it.
 
@@ -79,7 +79,7 @@ Parts arrive from the rim of the window inwards. Most lines grow along their len
 
 A work appears once its own frame is drawn, after up to two false starts of 20 to 70 milliseconds. It fades in, is wiped from the left, or opens from its middle, upright or sideways.
 
-A frame leaves as soon as its work stands, and the measurements of the signature leave from left to right. Most of the rest leaves toward the signature, the nearest last. With $d$ the distance from the middle of the signature, $q = \max(0, 1 - d/0.886W)$ and $U$ uniform on $[0, 1]$, such a part begins to go at
+A frame leaves as soon as its work stands, and the measurements of the signature leave from left to right. Most of the rest leaves toward the signature, the nearest last. With $d$ the distance from the middle of the signature, $q = \max(0, 1 - d/0.886W)$ and $U$ uniform between 0 and 1, such a part begins to go at
 
 ```math
 t = 1.11 + 0.52\,q^{1.3} + 0.07\,U .
@@ -97,26 +97,26 @@ All red is gone after 2.4 seconds, except the slant. The slant does not run on $
 
 *Detail. The points are those of the file. The red line is the middle of facing points, the ribs are the width of the pen.*
 
-The signature was written in ink, digitized at 2331 × 1179 pixels and traced: 268 points along 22 strokes were read off that picture and then corrected against the ink. Let $D$ be its darkness, from 0 to 1, $D_\sigma$ a slightly blurred copy, $\mathbf n$ the normal of a curve $\mathbf p$ and $u$ the offset along it. The centroid of the ink across the line is
+The signature was written in ink, digitized at 2331 × 1179 pixels and traced: 268 points along 22 strokes were read off that picture and then corrected against the ink. Let $D$ be its darkness, from 0 to 1, $D_\sigma$ a slightly blurred copy, $n$ the normal of a curve $p$ and $u$ the offset along it. The centroid of the ink across the line is
 
 ```math
 m = \frac{\sum_{|u| \le r} u\,g(u)}{\sum_{|u| \le r} g(u)},
 ```
 
 ```math
-g(u) = D_\sigma(\mathbf p + u\,\mathbf n)\, e^{-\frac32 (u/r)^2}.
+g(u) = D_\sigma(p + u\,n)\, e^{-\frac32 (u/r)^2}.
 ```
 
 Smoothed along the stroke to $\bar m$, it moves the curve:
 
 ```math
-\mathbf p \leftarrow \mathbf p + \lambda\,\bar m\,\mathbf n .
+p \leftarrow p + \lambda\,\bar m\,n .
 ```
 
 Long lines take four passes with $\lambda = 0.8$ and $r = 4$ pixels, letters two with $0.35$ and $2.5$; a smoothing spline is fitted at the end. The width of the pen is an integral and not a threshold,
 
 ```math
-b(s) = \int_{-\alpha}^{\beta} D\big(\mathbf p(s) + u\,\mathbf n(s)\big)\,du ,
+b(s) = \int_{-\alpha}^{\beta} D\big(p(s) + u\,n(s)\big)\,du ,
 ```
 
 with $\alpha$ and $\beta$ the distances to the end of the ink or, between letters, halfway to the next line. The gray rim of a hairline thus counts for the ink it holds. Where another stroke crosses a long line, the width is interpolated from both sides.
