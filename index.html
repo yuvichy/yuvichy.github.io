@@ -23,12 +23,12 @@ try { if (localStorage.light === '0') document.documentElement.classList.remove(
 </script>
 <script>
 // The opening is seen once in each tab: not when it is loaded again, but whenever the site is opened anew. Again by whoever holds the
-// signature (wall.js), and always with #opening. Any press, key or turn of the wheel ends it, also
-// while it is still on its way, and if it does not come within four seconds, the page is there without it.
+// signature (wall.js), and always with #opening. No press, key or turn of the wheel stops it: what is not there yet cannot be pressed,
+// and a piece that is opened lies above it. If it does not come within four seconds, the page is there without it.
 ((page, seen) => {
   addEventListener('hashchange', () => { if (location.hash === '#opening') location.reload(); });
   try { seen = sessionStorage.opened; localStorage.removeItem('opened'); } catch {} // the second: until Dec 27, 2026 it was once on each device
-  if (!AbortSignal.abort) return; // such an old browser could not take its listeners back, and would swallow every click
+  if (!AbortSignal.abort) return; // such an old browser could not take its listeners back
   const calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active), print');
   window.built = new Promise((ready) => addEventListener('DOMContentLoaded', ready)); // then the script of the wall has run too
   const begin = window.begin = () => {
@@ -37,20 +37,15 @@ try { if (localStorage.light === '0') document.documentElement.classList.remove(
     page.classList.add('opening');
     signal.addEventListener('abort', () => page.classList.remove('opening'), { once: true });
     calm.addEventListener('change', end, { signal });
-    for (const event of ['wheel', 'beforeprint']) addEventListener(event, end, { capture: true, passive: true, signal });
-    addEventListener('keydown', ({ repeat }) => repeat || end(), { capture: true, signal }); // a key that is still held is no new one
-    // A click of its own (0) comes from a voice or a screen reader, which knows what it presses. Any other had a press before it.
-    addEventListener('click', ({ detail }) => detail || end(), { capture: true, signal });
-    addEventListener('pointerdown', ({ target }) => {
-      end();
-      if (target.closest('a, button')) return;
-      // The click of a finger comes a moment later, when all is there. It must not press what could not be seen.
-      const click = new AbortController(), once = { capture: true, signal: click.signal };
-      for (const event of ['pointerdown', 'pointercancel', 'keydown']) addEventListener(event, () => click.abort(), once);
-      addEventListener('click', (event) => {
-        click.abort();
-        if (event.detail) { event.preventDefault(); event.stopImmediatePropagation(); } // 0: of a voice or a screen reader again
-      }, once);
+    addEventListener('beforeprint', end, { signal });
+    // A finger or mouse does not reach what is not there yet (style.css). Nor may the click of a tap that began before it came, or of a key.
+    let down;
+    addEventListener('pointerdown', ({ target }) => { down = target; }, { capture: true, signal });
+    addEventListener('click', (event) => {
+      const what = event.target.closest('a, button');
+      if (!what || (event.detail ? what.contains(down) : getComputedStyle(what).pointerEvents !== 'none')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
     }, { capture: true, signal });
     return over;
   };

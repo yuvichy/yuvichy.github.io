@@ -119,11 +119,11 @@ footer a::after, footer button::after { content: ""; position: absolute; inset: 
 footer button::after { inset: 0 -.6rem -1rem; }
 .light button span:first-child, html:not(.light) button span + span { display: none; } /* it names the other one */
 
-/* Under the pointer, or reached with the keyboard, a word turns to the full white. */
-:is(.album a, footer a, button):active, html:not(.mouse) :is(.album a, footer a, button):focus-visible { color: var(--ink); }
+/* Under the pointer, or reached with the keyboard, a word turns to the full white, and so does the dot of a medal under its piece. */
+:is(.album a, .gold a, footer a, button):active, html:not(.mouse) :is(.album a, .gold a, footer a, button):focus-visible { color: var(--ink); }
 @media (hover: hover) {
-  html:not(.still) :is(.album a, footer a, button):hover { color: var(--ink); } /* not under a pointer left lying while keys are used */
-  footer span:hover { --apart: 1.6em; --uv: var(--ink); }
+  html:not(.still) :is(.album a, .gold a, footer a, button):hover { color: var(--ink); } /* not under a pointer left lying while keys are used */
+  .pointed footer span:hover { --apart: 1.6em; --uv: var(--ink); } /* by a mouse: after a finger a browser may keep it so */
 }
 footer .apart { --apart: 1.6em; --uv: var(--ink); } /* pressed (wall.js): the same, on a phone too */
 footer b { color: var(--uv, inherit); } /* in the name, U and V stay where they are; the rest makes room on both sides */
@@ -145,8 +145,9 @@ footer div > span:is(.apart, :hover)::after { content: ""; } /* the letters that
 }
 
 /* A gold medal is a dot under the lower left corner: there its line stands when the piece is open. */
+.gold a { color: var(--word); }
 .gold a::before {
-  content: ""; position: absolute; left: 0; top: calc(100% + 5px); width: 3px; height: 3px; border-radius: 50%; background: var(--word); forced-color-adjust: none;
+  content: ""; position: absolute; left: 0; top: calc(100% + 5px); width: 3px; height: 3px; border-radius: 50%; background: currentColor; forced-color-adjust: none;
 }
 
 /* An album is its word, in the place of a square piece. */
@@ -214,7 +215,7 @@ dialog output { position: absolute; width: 1px; height: 1px; overflow: hidden; c
 @media print { body > svg { display: none; } }
 body > svg {
   --red: #ff2d20; --note: #ff4a3d; --dim: #a8241b; --pen: #fff;
-  position: absolute; z-index: -1; top: 0; left: 0; pointer-events: none; fill: none; stroke: var(--red);
+  position: absolute; z-index: -1; top: 0; left: 0; pointer-events: none; -webkit-user-select: none; user-select: none; fill: none; stroke: var(--red);
 }
 @media (max-resolution: 1.4dppx) { body > svg { --thin: #b3261b; --dim: #741b14; } } /* a line cannot be thinner than a point of the screen, so it is fainter */
 .light body > svg { --red: #e0200f; --note: #c8180a; --dim: #eb9d96; --pen: #222; }

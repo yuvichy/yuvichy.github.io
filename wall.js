@@ -167,6 +167,7 @@ if (window.begin) {
     document.head.append(Object.assign(document.createElement('script'), { src: 'opening.js?hold', onload: () => window.pen ? ready() : fail(), onerror: fail }));
   })).catch(() => { pen = null; });
   const hold = async (by) => {
+    if (page.classList.contains('opening')) return; // it is being written already
     held?.abort(); // one hand at a time
     const now = held = new AbortController(), { signal } = now, end = () => now.abort();
     for (const event of ['pointerup', 'pointercancel', 'keyup']) addEventListener(event, (one) => { if (one.key === by.key && one.pointerId === by.pointerId) end(); }, { signal }); // the same finger, the same key
@@ -218,7 +219,7 @@ addEventListener('dragstart', lose); // Safari sends no more moves while a word 
 
 // The other pieces step back from the one that one is on, but only for who moves with the keyboard.
 const mouse = (used) => page.classList.toggle('mouse', used);
-addEventListener('pointerdown', () => { mouse(true); page.classList.remove('still'); });
+addEventListener('pointerdown', ({ pointerType }) => { mouse(true); page.classList.remove('still'); if (pointerType !== 'mouse') lose(); });
 addEventListener('keydown', (event) => {
   if (event.repeat && event.key === 'Enter') return event.preventDefault(); // held down, it counts once
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];

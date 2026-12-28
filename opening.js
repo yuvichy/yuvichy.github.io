@@ -41,7 +41,10 @@
       if (!again) await ready();
       if (over.signal.aborted) return;
       clearTimeout(window.late);
-      const foot = () => JSON.stringify(document.querySelector('footer').getBoundingClientRect()), stood = foot();
+      const foot = () => { // its place on the page, however far that is turned
+        const { left, top, width, height } = document.querySelector('footer').getBoundingClientRect();
+        return [left + scrollX, top + scrollY, width, height].map(Math.round).join();
+      }, stood = foot();
       addEventListener('resize', () => { if (foot() !== stood) end(); }, { signal: over.signal }); // the drawing fits this window only
       drawing ??= draw(file);
       run.svg = sheet(drawing);
