@@ -46,6 +46,12 @@ main { width: calc(var(--across) * var(--cell)); margin-inline: var(--side) 0; p
 .pointed:not(.opening) .album a:first-child { pointer-events: none; }
 .pointed:not(.opening) .album a:first-child span { pointer-events: auto; }
 .piece img { display: block; height: calc(var(--size) * var(--tall)); width: auto; }
+/* What is highlighted: the page the other way round, no blue; the works stay as they are. */
+::selection { background: var(--ink); color: var(--ground); }
+@supports (color: color-mix(in srgb, #000 99.9%, transparent)) { /* a hair short of opaque, or Safari lets a fifth of the ground through */
+  ::selection { background: color-mix(in srgb, var(--ink) 99.9%, transparent); }
+}
+img::selection { background: transparent; }
 :focus-visible { outline: 0; }
 @media (forced-colors: active) { :focus-visible { outline: 2px solid; outline-offset: 2px; } } /* there the system chooses all colours */
 /* No lines: only for the keyboard, all pictures but the one that one is on step back. */
@@ -88,8 +94,10 @@ h1, .album, footer, figcaption {
   letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; color: var(--word);
 }
 span, footer output { display: block; margin-right: -.04em; } /* no spacing after the last letter */
-span::before, footer output::before { content: ""; display: inline-block; height: 1.45em; }
-@supports (width: round(1px, 2px)) { span::before, footer output::before { height: round(1.45em, 1px); } } /* else Chrome sets the letters half a pixel lower */
+/* A line is 1.45 em high. Only the last em of it is the line itself, so that a highlight leaves as much above the capitals as below them. */
+span, footer output { --line: 1.45em; --bar: 1em; padding-top: calc(var(--line) - var(--bar)); }
+span::before, footer output::before { content: ""; display: inline-block; height: var(--bar); }
+@supports (width: round(1px, 2px)) { span, footer output { --line: round(1.45em, 1px); --bar: round(1em, 1px); } } /* else Chrome sets the letters half a pixel lower */
 
 /* The signature stands by its weight, not by its outline. Its long line, level, runs on the lower edge, the line of the
    words, with the loops below: it is exactly half the height of the picture (--sign, an even number of pixels), so it lies
@@ -141,19 +149,22 @@ footer div > span:is(.apart, :hover)::after { content: ""; } /* the letters that
 @media (pointer: coarse) { footer div > span::after { content: ""; inset: -.6rem calc(-.6rem - var(--apart, 0em)) 0; } } /* a larger place to tap */
 
 /* The pointer of a mouse is a small dot in the opposite colour of whatever lies under it, twice as large over what can be pressed. The
-   script moves it. Whoever asked the system for more contrast keeps the system's own, and so does a tablet, which draws a dot itself. */
+   script moves it. Whoever asked the system for more contrast keeps the system's own, and so does a tablet, which draws a dot itself.
+   While the opening plays there is none. */
 .dot { display: none; }
 @media screen and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
-  .pointed, .pointed * { cursor: none !important; }
+  :is(.opening, .away, .pointed), :is(.opening, .away, .pointed) * { cursor: none !important; }
   .dot {
     display: block; position: fixed; z-index: 3; top: -6px; left: -6px; width: 12px; height: 12px; mix-blend-mode: difference; pointer-events: none;
   }
   .dot::before { content: ""; display: block; height: 100%; border-radius: 50%; background: #fff; transform: scale(.5); }
   .dot.can::before { transform: none; }
+  .away .dot::before { scale: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dot::before { transition: transform .22s ease-out; }
-  .dot.can::before { transition: transform .24s cubic-bezier(.3, 1.7, .5, 1); } /* it swells a breath over its size and settles */
+  .dot::before { --back: scale .5s cubic-bezier(.3, 2, .5, 1); transition: transform .22s ease-out, var(--back); } /* back after the opening: from nothing to a quarter too large, then it settles */
+  .dot.can::before { transition: transform .24s cubic-bezier(.3, 1.7, .5, 1), var(--back); } /* it swells a breath over its size and settles */
+  .away .dot::before { --back: scale .16s ease-in; } /* it only shrinks away */
 }
 
 /* A gold medal is a dot under the lower left corner: there its line stands when the piece is open. */

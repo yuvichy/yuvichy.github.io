@@ -181,6 +181,7 @@ if (window.begin) {
     await near();
     if (!signal.aborted) await window.pen?.hold(signal).catch(() => {});
     end();
+    vanish();
   };
   offer();
   calm.addEventListener('change', offer);
@@ -199,16 +200,28 @@ if (window.begin) {
 }
 
 // The dot that stands for the pointer of a mouse. It is moved in the event itself, not a frame later, and it is larger over what
-// can be pressed. An open piece lies above everything else, so the dot goes into it.
+// can be pressed. An open piece lies above everything else, so the dot goes into it. While the opening plays, and is not covered by
+// a piece, there is no pointer at all ("away"); when it is over the dot grows back where the mouse is, or where it moves first.
 const dot = Object.assign(document.createElement('i'), { className: 'dot' });
 let x = 0, y = 0;
 const feel = (what) => dot.classList.toggle('can', !!what?.closest?.('a, button, [role="button"], footer div > span, dialog img')
   || (dialog.open && !on.hidden && within(what, x, y)));
 function carry() {
+  const away = page.classList.contains('opening') && !dialog.open, home = dialog.open ? dialog : page;
+  if (away) page.classList.add('away');
   if (!page.classList.contains('pointed')) return;
-  (dialog.open ? dialog : page).append(dot);
+  if (dot.parentNode !== home) home.append(dot);
   feel(document.elementFromPoint(x, y)); // something else lies under it now
+  if (away || !page.classList.contains('away')) return;
+  dot.offsetWidth; // it is nothing yet, and grows from there
+  page.classList.remove('away');
 }
+function vanish() { // when an opening has begun
+  if (!page.classList.contains('opening')) return;
+  carry();
+  window.opening.signal.addEventListener('abort', carry, { once: true });
+}
+vanish();
 addEventListener('pointerover', ({ target }) => feel(target));
 addEventListener('pointermove', ({ target, pointerType, clientX, clientY }) => {
   page.classList.remove('still');
@@ -221,6 +234,7 @@ addEventListener('pointermove', ({ target, pointerType, clientX, clientY }) => {
   carry();
 }, { passive: true });
 function lose() {
+  if (!page.classList.contains('opening')) page.classList.remove('away'); // a pen has the pointer of the system
   page.classList.remove('pointed');
   dot.remove();
 }
