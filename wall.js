@@ -3,7 +3,7 @@ const links = [...document.querySelectorAll('main a')];
 const wall = links.filter((link) => !link.previousElementSibling); // the works, and the words that open albums
 const dialog = document.querySelector('dialog');
 const frame = dialog.querySelector('figure');
-const large = frame.querySelector('img');
+let large = frame.querySelector('img'); // a new one for every picture (hang)
 const label = frame.querySelector('figcaption'); // a medal, or who took it
 const [shut, back, on] = dialog.querySelectorAll('button');
 const count = dialog.querySelector('p');
@@ -45,9 +45,20 @@ function load(n) {
   return copy;
 }
 
+// Every picture gets an element of its own, and none stays behind when the wall is back: in one that is used again
+// the picture before could be seen for a moment.
+function hang(src, alt = '') {
+  const one = Object.assign(new Image(), { alt, decoding: 'sync' }); // painted together with the page around it, not a moment later
+  one.addEventListener('error', () => one.removeAttribute('src')); // no sign of a broken picture
+  if (src) one.src = src;
+  large.replaceWith(one);
+  return large = one;
+}
+
 // Back to the wall, at the piece or at the word. At once, so that a fast key after it counts from there.
 function leave() {
   dialog.close();
+  hang();
   carry();
   links[now].parentElement.firstElementChild.focus();
 }
@@ -67,7 +78,6 @@ function show(n) {
   const [width, height] = ['width', 'height'].map((side) => small.getAttribute(side));
   frame.style.setProperty('--shape', width / height);
   frame.style.setProperty('--file', `${width}px`);
-  large.alt = small.alt;
   const album = [...links[n].parentElement.children], place = album.indexOf(links[n]) + 1;
   count.textContent = album.length > 1 ? roman(album.length) : '';
   label.textContent = links[n].dataset.label ?? '';
@@ -77,9 +87,8 @@ function show(n) {
   back.hidden = !links[n].previousElementSibling;
   on.hidden = !links[n].nextElementSibling;
   if (focused.hidden) shut.focus();
-  if (!copy.unpacked && !(small.complete && small.naturalWidth)) large.removeAttribute('src'); // an empty place, never the picture before
-  large.src = (copy.unpacked ? copy : small).src; // the small copy stands in until the large one is there
-  if (!copy.unpacked) copy.decode().then(() => { if (now === n) large.src = copy.src; }, () => {});
+  const one = hang((copy.unpacked ? copy : small).src, small.alt); // the small copy stands in until the large one is there, and before that an empty place
+  if (!copy.unpacked) copy.decode().then(() => { if (large === one) one.src = copy.src; }, () => {});
   if (links[n + 1]) load(n + 1);
 }
 
@@ -106,7 +115,6 @@ onPress(dialog, (event) => {
   else { leave(); note(event); }
 });
 dialog.addEventListener('cancel', leave); // Escape, or back on Android
-large.addEventListener('error', () => large.removeAttribute('src')); // no sign of a broken picture
 let start; // one finger turns; two fingers, or a page zoomed in, do not
 dialog.addEventListener('touchstart', ({ touches }) => {
   start = touches.length === 1 && visualViewport.scale < 1.01 ? touches[0] : null;
