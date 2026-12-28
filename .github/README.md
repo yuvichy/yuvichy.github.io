@@ -1,24 +1,107 @@
-# yuvrajchaudhary.com
+# A construction drawing as the opening of a web page
 
-[yuvrajchaudhary.com](https://yuvrajchaudhary.com) is a single wall of drawings, paintings and photographs. In a new tab it opens with a four-second animation: a construction drawing of the page, computed from its own layout, is drawn in red, the works appear in it, and the signature is written as the drawing clears.
+[yuvrajchaudhary.com](https://yuvrajchaudhary.com)
 
-The last line of the page reads *math & art*. The wall shows the art. The drawing shows the math that places it, once, and is then removed.
+<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="drawing-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="drawing-light.png"><source type="video/mp4" media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/201a9460-c5ca-4200-b8a6-5fd5f16dcdbd"><source type="video/mp4" media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/918f3a30-56a8-4be2-9900-77f7ebf9e6a3"><source media="(prefers-color-scheme: dark)" srcset="opening-dark.avif"><img src="opening-light.avif" alt="The signature unwrites itself, the works go out, a red construction drawing covers the page, the works return and the signature is written again."></picture>
 
-https://github.com/user-attachments/assets/11bbd054-19d3-43f8-868a-13ffce7b5e67
+**Figure 1.** The sequence in real time, replayed by holding the signature. The page is removed first. Viewport 1512 × 860 px.
 
-*The signature is held down and unwrites itself, the wall goes out, the opening plays. The disc is the pointer. Window of 1512 × 860 pixels, 60 frames per second, real time.*
+**Abstract.** When the website is first loaded in a tab, a red drawing of its construction precedes the finished page. The drawing is computed at run time from the geometry of the layout and is removed after 2.7 s, while a kinematic model of the pen writes the signature of the artist. The sequence takes 4 s. It is intended to show the construction of the page once, for long enough to be recognized and too briefly to be read. Values refer to a viewport of 1512 × 860 CSS pixels unless noted otherwise.
 
-## The wall
+## 1. Sequence
 
-Nineteen works and six words hang on a grid of nine columns; a word stands for an album. Every work has the same area. One of width $w$ and height $h$ is shown at
+The sequence has four overlapping phases: the drawing is constructed, the works appear within it, the drawing is removed, and the final signature is written. The first three are intended to be recognized as a whole, the last to be followed. The final signature therefore begins 0.9 s before the rest of the drawing has disappeared, and its last 1.2 s take place on the finished page.
+
+<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="drawing-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="drawing-light.png"><source type="video/mp4" media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/8fcaa452-deb1-449d-97ad-27efe848655e"><source type="video/mp4" media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/2bf13f8a-ae84-4c7b-93f9-c58bf0ce50b2"><source media="(prefers-color-scheme: dark)" srcset="quarter-dark.avif"><img src="quarter-light.avif" alt="The same sequence, slower."></picture>
+
+**Figure 2.** The sequence at one quarter of its speed.
+
+Each work first appears 0.09 to 0.19 s after its own outline is complete and remains visible after at most 0.45 s, while other outlines are still being drawn. At least 80% of the elements of the drawing are present for 0.7 s. This interval was set by eye such that the image can be identified as a construction drawing but its annotations cannot be read.
+
+## 2. Construction drawing
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="drawing-dark.png"><img src="drawing-light.png" alt="The page covered by its construction drawing: rulers, grid, dimensions, two coverage profiles and the enlarged signature, which runs out of the lower right corner."></picture>
+
+**Figure 3.** The drawing 1.5 s after the start.
+
+The drawing is generated as SVG from the computed geometry of the page. It has 1,514 elements at this size and 470 at 390 × 844 px. Works that are not square are shown together with the square of equal area (Section 4) and their deviation from it. The profiles along the upper and left edges give the covered part of each column and row of pixels, 4.8% of the viewport in total. In the lower half the signature is decomposed: its strokes are straightened and listed in the order of writing, and its ink is summed by column. A copy of the layout at 1 : 8 is placed in the upper right corner.
+
+The signature is repeated at 4.46 times its size by a homothety whose center is the point where the extension of stroke 13, the stem of the h, meets the right margin. Since lines through the center of a homothety are invariant, this line belongs to both signatures, which have the same position relative to the margin. The ratio is limited by the lower edge of the viewport and adjusted such that the baseline of the enlarged signature lies a multiple of $S/2$ below the top of the first row, as do the baselines of the rows ($S$ is defined in Section 4).
+
+Annotations are placed only where they intersect no work, word, stroke or other annotation, and are otherwise omitted. Lines parallel to the axes are snapped to device pixels.
+
+Red, magenta, ultraviolet and azure were compared at approximately equal contrast on white and on black. In OKLCH, 62% of the chroma of the works lies at hue angles between 30° and 90°, that is, in orange, ochre and brown. Red was selected because it is adjacent to this range and is also the color of the notes in the artist's sketchbooks. Azure, approximately complementary to the works, reaches the lowest chroma of the four at the same contrast. For protanopic viewers, simulated after Machado et al. [1], the contrast of the lines on black falls from 5.6 : 1 to 3.7 : 1.
+
+## 3. Timing
+
+### 3.1 Tempo
+
+Let $\tau$ be the time elapsed since the start of the drawing and $t$ the time in which the drawing is scheduled, both in seconds. From $t = 0.05$ on, they are related by
+
+```math
+\frac{dt}{d\tau} = \min\big(1,\ 0.3 + 1.27\,(t - 0.05)\big) .
+```
+
+After an initial 0.05 s at nominal tempo, the drawing proceeds at 30% of it and accelerates exponentially until $\tau = 1$, after which $\tau = t + 0.40$. At constant tempo, it appeared to be present from the first frame. Heer and Robertson [2] recommend easing at both ends of a transition, and Dragicevic et al. [3] found that it improves the tracking of objects between two states. Since no object has to be tracked here, only the beginning is slowed.
+
+<picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="score-dark-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="score-dark.svg"><source media="(max-width: 600px)" srcset="score-light-phone.svg"><img src="score-light.svg" alt="A chart over four seconds. Each element is a horizontal line from its onset to its removal, in seven red groups, followed by the works and by two staircases for the strokes of the enlarged and the final signature."></picture>
+
+**Figure 4.** Presence of each element over $\tau$, and the tempo $dt/d\tau$. *Window*: axes and grid. *Ruler*: ticks along the upper edge. *Cover*: coverage profiles. *Frames*: outlines of the works and their annotations. *Measures*: dimensions and the extension of stroke 13, which is removed last. *Strokes* and *Ink*: decomposition of the signature. Short bars under *Works* are flashes that precede the lasting onset. Under *Hand*, each step is one stroke or dot of the enlarged signature (red) and of the final one. The reduced copy of the layout is omitted.
+
+### 3.2 Onset and removal
+
+**Table 1.** Motion by type of element. Durations in parentheses, in seconds of $t$.
+
+| Element | Onset | Removal |
+| :-- | :-- | :-- |
+| Right margin and baseline of the final signature | from both borders (0.23–0.45) | from both ends to the final signature (0.42) |
+| Baseline of the enlarged signature | from the left border (0.22) | from both ends (0.42) |
+| Grid | from both borders (0.23–0.52) | by distance (Eq. 1), toward the nearest point (0.20–0.34) |
+| Ruler | from the upper border (0.07–0.13) | by distance (0.20–0.34) |
+| Dimensions | from one end (0.11–0.32) | by distance (0.20–0.34) |
+| Outlines of works | one of three variants, contracting from 1.22 times the size (0.13–0.26) | once the work is visible (0.16) |
+| Coverage profiles | damped oscillation, Eq. 2 (0.30–0.49) | by distance (0.20–0.34) |
+| Annotations | typed, counted up or flickering (0.07–0.32) | with the element described, fading (0.16–0.34) |
+| Decomposed signature | in step with the enlarged signature | from left to right (0.24) |
+| Enlarged signature | written, Section 5.1 (0.74) | stroke by stroke in random order, fading (0.16 each) |
+| Reduced copy of the layout | leaves the page and shrinks to 1 : 8, scale interpolated geometrically (0.50) | fading (0.18) |
+| Works and words | flickering, then uncovered (0.10–0.22) | none |
+
+Onsets proceed from the border of the viewport to its center. Removal proceeds toward the final signature. For the elements marked *by distance* in Table 1, at a distance $d$ from the middle of the signature, it begins at
+
+```math
+t = 1.11 + 0.52\,q^{1.3} + 0.07\,U , \quad (1)
+```
+
+where $q = \max(0, 1 - d/0.886W)$, $W$ is the width of the viewport, and $U$ is uniform between 0 and 1. The staggering is intended to lead the gaze inward and then to the signature. It is not intended to support the tracking of objects, which staggered onsets do not improve and can impair [4].
+
+Lines extend with a quintic ease-out, axes and outlines with a quintic ease-in-out, and the straightened strokes linearly. The median onset takes 0.13 in $t$, or 0.2 s. The columns of the coverage profiles and of the ink follow
+
+```math
+1 - e^{-6.2\,x} \cos 7.5\,x , \quad (2)
+```
+
+where $x$ is the elapsed fraction of the onset, and exceed their final length by up to 10%. Elements in place remain in motion at small amplitude. Dashes advance by 26 px/s, and the columns oscillate by 3.5% of their length.
+
+Before a work remains visible, it is shown zero to two times at 45% opacity for 20 to 70 ms, at intervals of 25 to 95 ms. It then reaches full opacity, either in place or while being uncovered from the left, from its vertical axis or from its horizontal axis. In the sequence of Figure 1, no work flashes more than twice within one second. WCAG 2.2 permits three flashes [5].
+
+The extension of stroke 13 is removed by the motion of the pen. Its removal is not scheduled in $t$ but parameterized by the fraction of the final signature that has been written. The upper end reaches the tip of the stroke when the pen is set down and then follows the pen. The lower end reaches the foot when the stroke is complete, at $\tau = 2.7$.
+
+In an earlier version, the enlarged signature shrank onto the final one. This was replaced so that the pen is the only moving element at the end.
+
+All random values are sampled once before the start. They comprise the delays, at most 0.07 in $t$ for elements of the drawing and 0.34 for the removal of the enlarged strokes, most durations in Table 1, the variants of onset, and the flashes of the works.
+
+## 4. Layout
+
+Let $S$ be the side of a square work. A work of width $w$ and height $h$ is scaled to
 
 ```math
 w' = S\sqrt{w/h}, \quad h' = S\sqrt{h/w} ,
 ```
 
-so that $w'h' = S^2$ and aspect ratio does not decide how large a work appears. A justified row, the common alternative, fixes the height, and would give the widest work here three times the area of the narrowest. Works hang on the center line of their row, and the outer columns are flush with the edges of the wall.
+so that every work has the area $S^2$. In justified rows, which equalize height, the widest work would have three times the area of the narrowest.
 
-$S$, the side of a square work, is the module. In windows wider than 1000 and higher than 500 pixels a place is $2.475 S$ wide and $2S$ high, the type is $0.205 S$ but at least 11 pixels, and the ink of the signature is $S$ high. With $W$ and $H$ the window in pixels,
+$S$ also determines the other dimensions. A cell measures $2.475 S$ by $2S$, the type $0.205 S$ with a minimum of 11 px, and the ink of the signature is $S$ high. For viewports of $W$ by $H$ pixels that are wider than 1000 and higher than 500 px,
 
 ```math
 S = \min\big( 1\,\mathrm{rem} + 0.026\,W,\ R \big),
@@ -31,163 +114,104 @@ R = \min\big( R_x,\ \max(2\,\mathrm{rem},\ R_y) \big),
 ```math
 \begin{aligned}
 R_x &= \frac{0.94\,W}{9 \cdot 2.475}, \\[6pt]
-R_y &= \frac{H - 0.04\min(W,H)}{8} .
+R_y &= \frac{H - 0.04\min(W,H)}{8} ,
 \end{aligned}
 ```
 
-$R_x$ is the room for nine columns, $R_y$ that for four rows, the last of them text. The first term of $S$ is rounded to the nearest even number and the second down to an even one: with an even $S$, the center line and the edges of a square fall on whole pixels. The other heights are rounded too, so on a laptop areas deviate from $S^2$ by up to 3%.
+where $R_x$ and $R_y$ bound $S$ by the width of nine columns and the height of four rows. The first argument of $S$ is rounded to the nearest even integer and the second down to an even integer, so that the axis of a row and the edges of a square work coincide with pixel boundaries. The remaining heights are rounded to integers, which introduces an area error of up to 3% at laptop sizes.
 
-Narrower windows have six columns, or still nine if they are low, and four below 600 pixels. Since 25 is not a multiple of 9, 6 or 4, the last row always has a gap, and the signature hangs in it.
+Viewports up to 1000 px wide use six columns, and those below 600 px four. Viewports up to 500 px high keep nine columns down to a width of 600 px. The constants differ in these cases. In every arrangement the 25 items, 19 single works and six albums, leave the last row incomplete, and the signature occupies the remaining space.
 
-All text is set in capitals of Apfel Grotezk, tracked by 0.04 em, in a single gray. The face was chosen for its wide capitals, on average 0.81 times as wide as high; a narrower one, at 0.72, looked tall at this size. The dot under three of the works marks a medal.
+Albums were first represented by one of their images and could not be distinguished from single works. They are now represented by words. The typeface, Apfel Grotezk, was selected for the proportions of its capitals, whose mean ratio of width to height is 0.81.
 
-## The drawing
+## 5. Signature
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="drawing-dark.png"><img src="drawing-light.png" alt="The page at 1512 by 860 pixels covered by its construction drawing in red: rulers, grid, dimensions, two profiles of coverage, the enlarged signature running out of the lower right corner."></picture>
+### 5.1 Kinematics
 
-*The drawing after 1.5 seconds; its notes are legible at full size. The last numbers at the lower left are still counting, and the empty frame in the third row belongs to a photograph that has flickered twice and is about to stay.*
+<picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="pen-dark-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="pen-dark.svg"><source media="(max-width: 600px)" srcset="pen-light-phone.svg"><img src="pen-light.svg" alt="Above, the signature with numbered strokes and the position of the pen at each sixtieth of a second. Below, the speed of the pen over two and a half seconds, with peaks within the strokes and dips at the turns."></picture>
 
-The drawing is SVG, computed in the visitor's window from the page as it is laid out there: 1,514 parts at 1512 × 860, 470 on a phone. *Window* is the axes, the edges of the wall and the grid. *Cover* is how much of each column and row of pixels is taken up by works, words and signature, two projections of the page at right angles; either one adds up to 4.8% of the window. *Frames* are the outlines of the works, with the square of equal area dashed and the deviation from $S^2$ written below. *Strokes* and *Ink* take the signature apart: its strokes laid straight, the four longest with the width of the pen, and its ink column by column.
+**Figure 5.** Position of the pen in the final signature at intervals of 1/60 s, and its speed in widths of the signature per second. Points on the time axis mark the dots of the signature.
 
-The signature appears a second time, enlarged. The center of the enlargement is the point where the slant of stroke 13, the stem of the h, meets the right edge of the wall. A homothety maps every line through its center onto itself, so the two signatures share both the slant and the edge. The factor, 4.46 at this size, puts the foot line of the large one on a multiple of $S/2$ from the top of the wall, where the foot lines of the rows also lie.
-
-A note that would touch a work, a word, a stroke or another note is left out. Horizontal and vertical lines are snapped to the physical pixels of the screen.
-
-Red was compared with azure, magenta and ultraviolet, on white and on black. Two thirds of the chroma in the works is orange, ochre and brown. Azure, the complement, is the weakest of the four in thin lines and quotes the blueprint. Magenta recalls the guide lines of design software. Ultraviolet was the runner-up. Red is related to the works, several of which are sketchbook pages with notes in red, and it stays distinct from the gray and black of the page. Its cost is that red-blind visitors see it darker on black, at 3.7 : 1 instead of 5.6 : 1.
-
-## The four seconds
-
-<picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="score-dark-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="score-dark.svg"><source media="(max-width: 600px)" srcset="score-light-phone.svg"><img src="score-light.svg" alt="A score of the opening over four seconds. Each moving part is a thin horizontal line from its arrival to its departure, in seven red groups; below them the works, some preceded by one or two short flashes, and two staircases, the strokes of the red and of the final signature."></picture>
-
-*Each line is one part, from arrival to departure. The short dashes are works that flicker before they stay. The two staircases are the red and the final signature, one stroke or dot to a step. The line that outlasts the others under Measures is the slant. The small overview at the upper right of the drawing is left out.*
-
-https://github.com/user-attachments/assets/991ff807-1c29-4a05-8d73-d9138d0efa08
-
-*The wall goes out and the opening plays, at a quarter of the speed.*
-
-Four fifths of the drawing are on the page for 0.7 seconds, long enough to recognize a construction drawing and too short to read one.
-
-It runs on a clock of its own. With $\tau$ the time of the visitor and $t$ the time of the drawing, both in seconds,
+Strokes are written one at a time, in an order inferred from the image. With the width of the signature set to 8000 units, a stroke of length $L$ takes $L^{0.69}$ units of time and a pen lift over a distance $d$ takes $8 + \sqrt d$. The total is scaled to 1.84 s, which the ending described below extends to 2.45 s. Within a stroke, the tangential speed at arc length $s$ is
 
 ```math
-\frac{dt}{d\tau} = \min\big(1,\ 0.3 + 1.27\,(t - 0.05)\big)
+v(s) \propto \frac{\left(0.4 + \sin \pi s / L\right)^{0.7}}{\left(\kappa(s) + \kappa_0\right)^{0.26}},
 ```
 
-from $t = 0.05$ on. After that first moment at full speed the drawing drops to 0.3 and accelerates exponentially until, one second in, it runs at full speed again; from then on $\tau = t + 0.40$. The slow start replaces a pause, which would have looked like loading. All times on this page are in $\tau$ unless $t$ is named.
+where $\kappa$ is the curvature. The constant $\kappa_0$, the inverse of 0.35 signature widths, bounds the speed on straight segments.
 
-Parts arrive from the rim of the window inwards. Most lines grow along their length with a quintic ease-out; a part takes 0.2 seconds at the median. The columns of *Cover* and *Ink* overshoot like a damped spring. Frames close from their corners, from the middle of their sides, or in one turn around, starting 22% too large. Numbers count up; notes are typed or flicker on. The large signature is written meanwhile, and its measurements follow the pen.
+The model follows three results on human movement qualitatively. Duration grows more slowly than length, which is known as isochrony [6]. Speed decreases with curvature according to the two-thirds law, with an exponent of 1/3 [7], compared with 0.26 here. Point-to-point movements that minimize jerk have a speed profile with a single peak [8], which corresponds to the numerator. Unlike in such movements, the pen does not come to rest. At equal curvature, it enters and leaves a stroke at about 40% of the speed at its middle.
 
-A work appears once its own frame is drawn, after up to two false starts of 20 to 70 milliseconds. It fades in, is wiped from the left, or opens from its middle, upright or sideways.
+Over the last 13% of the nominal writing time before the final dot, the speed decreases to 0.35 of its value, linearly in the fraction written. The dot follows after a rest of 0.3 s.
 
-A frame leaves as soon as its work stands, and the measurements of the signature leave from left to right. Most of the rest leaves toward the signature, the nearest last. With $d$ the distance from the middle of the signature, $q = \max(0, 1 - d/0.886W)$ and $U$ uniform between 0 and 1, such a part begins to go at
+A partially written stroke is drawn as its own outline, truncated on both sides at the same arc length of the centerline. A dashed path would require constant width, and a mask would reveal parts of a stroke prematurely where it crosses itself.
 
-```math
-t = 1.11 + 0.52\,q^{1.3} + 0.07\,U .
-```
+### 5.2 Tracing
 
-Lines shrink toward their point nearest to the signature, the columns of *Cover* sink back to their base, notes fade. Arrival leads the eye to the middle, departure to the signature, which is being written by then.
+<picture><source media="(prefers-color-scheme: dark)" srcset="line-dark.svg"><img src="line-light.svg" alt="Detail of the signature. Control points face each other in pairs across every stroke, joined by red segments, with a red centerline."></picture>
 
-The order of the groups is fixed. A delay of up to 0.07 in $t$ for most parts, the duration of each, and the way a frame or a work appears are random, drawn once before the start.
+**Figure 6.** Control points of the outlines, with the centerline and width recovered from them.
 
-All red is gone after 2.4 seconds, except the slant. The slant does not run on $t$ but on the share of the signature that is written. Its upper end reaches the tip of stroke 13 as the pen sets down there and then moves with the pen; its lower end arrives at the foot as the stroke is finished, after 2.7 seconds. Pen and line read the same variable, so they coincide in every frame.
-
-## The signature
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="line-dark.svg"><img src="line-light.svg" alt="A close-up of the middle of the signature. Pairs of points face each other along both sides of every stroke, joined by short red ribs, with a red line through their middles."></picture>
-
-*Detail. The points are those of the file. The red line is the middle of facing points, the ribs are the width of the pen.*
-
-The signature was written in ink, digitized at 2331 × 1179 pixels and traced: 268 points along 22 strokes were read off that picture and then corrected against the ink. Let $D$ be its darkness, from 0 to 1, $D_\sigma$ a slightly blurred copy, $n$ the normal of a curve $p$ and $u$ the offset along it. The centroid of the ink across the line is
+The signature was written in ink and digitized at 2331 × 1179 px. An initial polyline of 268 points in 22 strokes was refined against the image. Let $D$ be the darkness of the image between 0 and 1, $D_\sigma$ a copy smoothed with $\sigma = 0.6$ px, $n$ the normal of the curve $p$, and $u$ the offset along it. The centroid of the ink within a distance $r$ of the curve is
 
 ```math
 m = \frac{\sum_{|u| \le r} u\,g(u)}{\sum_{|u| \le r} g(u)},
 ```
 
 ```math
-g(u) = D_\sigma(p + u\,n)\, e^{-\frac32 (u/r)^2}.
+g(u) = D_\sigma(p + u\,n)\, e^{-\frac32 (u/r)^2},
 ```
 
-Smoothed along the stroke to $\bar m$, it moves the curve:
+and the curve is updated by
 
 ```math
-p \leftarrow p + \lambda\,\bar m\,n .
+p \leftarrow p + \lambda\,\bar m\,n ,
 ```
 
-Long lines take four passes with $\lambda = 0.8$ and $r = 4$ pixels, letters two with $0.35$ and $2.5$; a smoothing spline is fitted at the end. The width of the pen is an integral and not a threshold,
+where $\lambda$ is the step size and $\bar m$ is $m$ smoothed along the curve. Long strokes take four iterations with $\lambda = 0.8$ and $r = 4$ px, letters two with $\lambda = 0.35$ and $r = 2.5$ px, followed by a smoothing spline. The centroid is biased where the background differs between the two sides of a line, as it does next to another stroke. Steger [9] describes a detector that corrects this bias.
+
+The width of the pen is
 
 ```math
 b(s) = \int_{-\alpha}^{\beta} D\big(p(s) + u\,n(s)\big)\,du ,
 ```
 
-with $\alpha$ and $\beta$ the distances to the end of the ink or, between letters, halfway to the next line. The gray rim of a hairline thus counts for the ink it holds. Where another stroke crosses a long line, the width is interpolated from both sides.
+where $\alpha$ and $\beta$ are the distances to the end of the ink or, between letters, half the distance to the neighboring stroke. Unlike a threshold, the integral retains the partially covered pixels, which make up a large part of a hairline. Where another stroke crosses a long line, $b$ is interpolated.
 
-Four changes were made to the measured shape. No line is thinner than 1.3 pixels of the picture. Long strokes taper where the pen lifts. The width varies by a further 5% of smoothed noise, to keep the edge of a line on paper. And stroke 12, the long line under the letters, was leveled and given a flat lower edge; its deviation, smoothed, was subtracted from everything around it, so the letters move with it and none gets a kink.
+The width has a lower bound of 1.3 px and is varied by smoothed noise with a standard deviation of 5%. Long strokes are tapered where the pen lifts. Stroke 12, the long horizontal line, was straightened so that its lower edge coincides with the baseline of the words, and the correction was propagated smoothly to the strokes around it. The last letter is aligned with the right margin, and 9.4% of the ink extends beyond it.
 
-The outline of a stroke runs up one side of the pen and back down the other with equal point counts, so the script on the page recovers middle and width from the file alone. All 27 outlines, 22 strokes and 5 dots, are closed uniform quadratic B-splines on a grid 8000 units wide.
+Each stroke is stored as a closed uniform quadratic B-spline whose control points correspond in pairs across the path of the pen. Centerline and width can therefore be recovered from the outline alone (Figure 6).
 
-On the wall, the last letter and not the bounding box is flush with the right edge; the tail, 9.4% of the ink, runs into the margin. The picture is cropped so that the lower edge of stroke 12 lies at exactly half its height. At every even height it falls between two rows of pixels, on the line on which the words stand.
+## 6. Implementation
 
-## The hand
+The sequence is a function `render(t, clock)` of $t$ and $\tau$. Once the random values are sampled, each frame is independent of the preceding one and can be evaluated in isolation. The figures were generated in this way.
 
-<picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="pen-dark-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="pen-dark.svg"><source media="(max-width: 600px)" srcset="pen-light-phone.svg"><img src="pen-light.svg" alt="Above, the signature in gray with its strokes numbered and a red point wherever the pen is at each sixtieth of a second: far apart on the great curves, close together in the letters. Below, the speed of the pen over the same two and a half seconds, one hill for each stroke with a notch where it turns."></picture>
+Elements of equal layer, color and weight share a path, so that six paths hold 1,264 of the elements. In the densest frames this reduces the number of attributes written from about 1,170 to about 140. In eight runs in headless browsers on an Apple M1 Max at 60 Hz, no frame interval exceeded 17 ms in Chromium or 26 ms in WebKit.
 
-*The pen at every sixtieth of a second, and its speed over the same intervals. The notches in strokes 5, 11, 12 and 20 are their turns; the small steps come from the polyline on which curvature is measured. The points on the axis are the dots of the signature.*
+Five states are rendered invisibly in advance, so that the cost of first execution does not fall within the animation. The clock starts after three consecutive frame intervals that each differ by less than 4 ms from the preceding one, or after 0.5 s. Its steps are limited to 40 ms, so that a stall delays the drawing without skipping any of it.
 
-Strokes are written one after another, in an order read off the ink. In units of the file, a stroke of length $L$ takes $L^{0.69}$, a dot 9, and a lift over a distance $d$ takes $8 + \sqrt d$, the last one 1.7 times that. The sum is scaled to 1.84 seconds, 16% of it lifts. Within a stroke, with $\kappa$ the curvature at arc length $s$, the pen moves at
+The start is deferred until all works are decoded. If this takes longer than 1 s, the ruler of the drawing serves as a progress indicator. The sequence is omitted if reduced motion or forced colors are requested, and the finished page is shown if it cannot start or fails. Without scripts, each work links to its file.
 
-```math
-v(s) \propto \frac{\left(0.4 + \sin \pi s / L\right)^{0.7}}{\left(\kappa(s) + \kappa_0\right)^{0.26}},
-```
+Holding the signature for 1.1 s removes it stroke by stroke and then restarts the sequence. If it is released early, the strokes return at three times the speed. The pointer is a disk of 6 px that grows to 12 px over interactive elements. It is composited by difference, $c' = 1 - c$ for channel values between 0 and 1, and consequently has little contrast against middle gray. Works open without a transition. An earlier transition with blur and chromatic aberration was removed because its reversal within 0.08 s was perceived as vibration.
 
-with $1/\kappa_0$ equal to 0.35 widths of the signature, which keeps the speed finite where the line is straight.
+## 7. Limitations
 
-The terms have counterparts in the study of motor control. Duration that grows more slowly than length is the isochrony of drawing movements [1]. Speed that falls with a power of curvature is the two-thirds law, with an exponent of 1/3 for tangential speed [2]. A single hill between two rests is the profile of a smooth reaching movement [3], except that this pen lands and leaves in motion, at about 40% of its cruising speed. The constants were set by eye, on film, and not fitted to a recording.
+The parameters of Sections 3 and 5.1 were adjusted by eye and were not fitted to recorded movement. The order of the strokes is inferred from a single image. Neither the recognition of the drawing nor the effect of its timing on gaze was tested with viewers, and the frame intervals were not measured on phones.
 
-Over the last 13% before the final dot, speed falls linearly with the share written, to 0.35 of what it was. After a rest of 0.3 seconds the dot is set in 0.2.
+## Code availability
 
-A half-written stroke is drawn as its own outline, cut on both sides at the same arc length of the middle line. An animated dash would need a line of constant width, and a moving mask would uncover a stroke too early where it crosses itself.
+The drawing, its timing and the pen model are in [`opening.js`](../opening.js), the layout in [`style.css`](../style.css), the interaction in [`wall.js`](../wall.js), and the outlines in [`signature.svg`](../signature.svg). The tracing, the scripts for the figures and the tests are not included.
 
-## Rendering
-
-The opening is one function, `render(t, clock)`, of the time of the drawing and that of the visitor. Once the random values are drawn, the state of every part follows from these two and not from the previous frame, so any moment can be rendered alone. The tests and the figures on this page rely on that.
-
-Lines of the same layer, color and weight share one path, which makes six elements of 1,264 parts. In the busiest frames about 100 attributes are written instead of 1,340, in about one millisecond of script.
-
-Everything is slowest when a browser does it for the first time, so five moments are rendered invisibly beforehand. The clock then waits until three frame intervals in a row each differ by less than 4 milliseconds from the one before, for half a second at most. Its steps are capped at 40 milliseconds: after a stall the drawing continues where it was and does not jump.
-
-The opening begins when all nineteen works are decoded. If that takes more than a second, the ruler of the drawing appears first, without numerals, and fills with the files. If the opening cannot begin in time, or fails, the finished wall is shown.
-
-There is no animation library, and the scripts are served as they were written.
-
-## Holding, pointing, opening
-
-Held for 1.1 seconds, the signature unwrites itself. Each stroke disappears from its beginning, in the order of writing, except stroke 12, which goes last because the letters stand on it. Released early, the strokes return at three times the speed. Once it is gone, the works and words flicker out from the edges inwards, off, on at reduced opacity, off, and the opening begins again.
-
-The pointer is a disc of 6 pixels, and of 12 over anything that can be pressed; 8 went unnoticed while the hand moved, 16 drew attention to itself. It is composited by difference, $c' = |1 - c|$ in each channel, so it inverts what it lies on. Over middle gray, where $c \approx c'$, it nearly vanishes. The remedy would be an outline, and outlines were ruled out for the finished page. With a mouse the hit area of a work is its visible edge; the larger target for fingers is switched off. The pointer is hidden while the opening plays.
-
-Words that can be pressed go from 8.2 : 1 on white, or 11 : 1 on black, to 21 : 1 in 0.2 seconds. Selected text is inverted. With a mouse, a work opens when the button goes down, without a transition; its file is fetched and decoded from the moment the pointer enters.
-
-## Rejected
-
-- Works that snap into focus out of a blur, with chromatic aberration and film grain. The effect drew more attention than the work.
-- The blurred wall behind an opened work. An empty ground does the same without an effect.
-- Titles and dates. The wall shows only the works.
-- An album represented by one of its pictures. Nothing says that there is more behind it.
-- Outlines and underlines for links and focus. On the keyboard, the other works step back instead.
-- The large signature shrinking onto the small one. At the end nothing should move but the pen.
-
-## Fallbacks
-
-With reduced motion or forced colors there is no opening. Without scripts every work is a link to its file. All works have alternative text.
-
-## Files
-
-[`index.html`](../index.html) is the wall, [`style.css`](../style.css) its sizes and colors, [`wall.js`](../wall.js) the opened works, albums, pointer and holding, [`opening.js`](../opening.js) the drawing, the hand and the four seconds, [`signature.svg`](../signature.svg) the traced signature. The repository contains only what is served, not the tracing, the script behind the figures or the tests.
-
-Signature and works © Yuvraj Chaudhary, except one photograph from a family archive. Typeface: [Apfel Grotezk](https://github.com/collletttivo/apfel-grotezk) by Luigi Gorlero, Collletttivo, under the [SIL Open Font License](../type/OFL.txt).
+Signature and works © Yuvraj Chaudhary, except one photograph from a family archive. [Apfel Grotezk](https://github.com/collletttivo/apfel-grotezk) by Luigi Gorlero, Collletttivo, is used under the [SIL Open Font License](../type/OFL.txt).
 
 ## References
 
-1. P. Viviani and G. McCollum, “The relation between linear extent and velocity in drawing movements”, *Neuroscience* 10 (1983). [doi:10.1016/0306-4522(83)90094-5](https://doi.org/10.1016/0306-4522%2883%2990094-5)
-2. F. Lacquaniti, C. Terzuolo and P. Viviani, “The law relating the kinematic and figural aspects of drawing movements”, *Acta Psychologica* 54 (1983). [doi:10.1016/0001-6918(83)90027-6](https://doi.org/10.1016/0001-6918%2883%2990027-6)
-3. T. Flash and N. Hogan, “The coordination of arm movements: an experimentally confirmed mathematical model”, *Journal of Neuroscience* 5 (1985). [doi:10.1523/JNEUROSCI.05-07-01688.1985](https://doi.org/10.1523/JNEUROSCI.05-07-01688.1985)
+1. G. M. Machado, M. M. Oliveira and L. A. F. Fernandes. A physiologically-based model for simulation of color vision deficiency. *IEEE Transactions on Visualization and Computer Graphics* 15(6), 2009. [doi:10.1109/TVCG.2009.113](https://doi.org/10.1109/TVCG.2009.113)
+2. J. Heer and G. G. Robertson. Animated transitions in statistical data graphics. *IEEE Transactions on Visualization and Computer Graphics* 13(6), 2007. [doi:10.1109/TVCG.2007.70539](https://doi.org/10.1109/TVCG.2007.70539)
+3. P. Dragicevic, A. Bezerianos, W. Javed, N. Elmqvist and J.-D. Fekete. Temporal distortion for animated transitions. *Proceedings of CHI*, 2011. [doi:10.1145/1978942.1979233](https://doi.org/10.1145/1978942.1979233)
+4. F. Chevalier, P. Dragicevic and S. L. Franconeri. The not-so-staggering effect of staggered animated transitions on visual tracking. *IEEE Transactions on Visualization and Computer Graphics* 20(12), 2014. [doi:10.1109/TVCG.2014.2346424](https://doi.org/10.1109/TVCG.2014.2346424)
+5. W3C. *Web Content Accessibility Guidelines (WCAG) 2.2*, Success Criterion 2.3.1. [w3.org/TR/WCAG22](https://www.w3.org/TR/WCAG22/#three-flashes-or-below-threshold)
+6. P. Viviani and G. McCollum. The relation between linear extent and velocity in drawing movements. *Neuroscience* 10(1), 1983. [doi:10.1016/0306-4522(83)90094-5](https://doi.org/10.1016/0306-4522%2883%2990094-5)
+7. F. Lacquaniti, C. Terzuolo and P. Viviani. The law relating the kinematic and figural aspects of drawing movements. *Acta Psychologica* 54, 1983. [doi:10.1016/0001-6918(83)90027-6](https://doi.org/10.1016/0001-6918%2883%2990027-6)
+8. T. Flash and N. Hogan. The coordination of arm movements: an experimentally confirmed mathematical model. *Journal of Neuroscience* 5(7), 1985. [doi:10.1523/JNEUROSCI.05-07-01688.1985](https://doi.org/10.1523/JNEUROSCI.05-07-01688.1985)
+9. C. Steger. An unbiased detector of curvilinear structures. *IEEE Transactions on Pattern Analysis and Machine Intelligence* 20(2), 1998. [doi:10.1109/34.659930](https://doi.org/10.1109/34.659930)
