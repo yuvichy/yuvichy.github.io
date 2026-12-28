@@ -24,7 +24,8 @@ try { if (localStorage.light === '0') document.documentElement.classList.remove(
 <script>
 // The opening is seen once in each tab: not when it is loaded again, but whenever the site is opened anew. Again by whoever holds the
 // signature (wall.js), and always with #opening. No press, key or turn of the wheel stops it: what is not there yet cannot be pressed,
-// and a piece that is opened lies above it. If it does not come within four seconds, the page is there without it.
+// and a piece that is opened lies above it. If it does not come within four seconds, the page is there without it (four more once the
+// visitor sees that something comes: the ruler, opening.js). Whatever goes wrong, nobody is left with an empty page.
 ((page, seen) => {
   addEventListener('hashchange', () => { if (location.hash === '#opening') location.reload(); });
   try { seen = sessionStorage.opened; localStorage.removeItem('opened'); } catch {} // the second: until Dec 27, 2026 it was once on each device
@@ -51,8 +52,17 @@ try { if (localStorage.light === '0') document.documentElement.classList.remove(
   };
   const over = (!seen || location.hash === '#opening') && begin();
   if (!over) return;
-  window.late = setTimeout(() => over.abort(), 4000);
-  document.head.append(Object.assign(document.createElement('script'), { src: 'opening.js', onerror: () => over.abort() }));
+  let left, since;
+  const wait = window.wait = (event) => { // only while it can be seen: in the background a browser neither draws nor unpacks a picture
+    clearTimeout(window.late);
+    const now = performance.now();
+    if (!event) left = 4000; else if (document.hidden) left -= now - since;
+    since = now;
+    if (window.wait && !document.hidden) window.late = setTimeout(() => over.abort(), left);
+  };
+  document.addEventListener('visibilitychange', wait, { signal: over.signal });
+  wait();
+  document.head.append(Object.assign(document.createElement('script'), { src: 'opening.js', fetchPriority: 'high', onerror: () => over.abort() }));
 })(document.documentElement);
 </script>
 <link rel="stylesheet" href="style.css">

@@ -90,6 +90,7 @@ function show(n) {
   const one = hang((copy.unpacked ? copy : small).src, small.alt); // the small copy stands in until the large one is there, and before that an empty place
   if (!copy.unpacked) copy.decode().then(() => { if (large === one) one.src = copy.src; }, () => {});
   if (links[n + 1]) load(n + 1);
+  if (dialog.open && dot.isConnected) feel(document.elementFromPoint(x, y)); // the mouse may lie still
 }
 
 links.forEach((link, n) => {
@@ -104,14 +105,17 @@ links.forEach((link, n) => {
 
 // Large: the arrows go on through an album, and so does a click anywhere inside the white, also beside a smaller picture.
 // Every other click goes back to the wall. Arrow keys and swipes go on through everything.
+// The picture and the space around it, but for the edges: there a press turns an album.
+function within(target, x, y) {
+  const air = shut.offsetWidth, low = .1 * Math.min(innerWidth, innerHeight); // --low: the highest pictures reach up to it
+  return target !== shut && target !== count && (frame.contains(target) || (x > air && y > low && x < innerWidth - air && y < innerHeight - low));
+}
 onPress(dialog, (event) => {
-  const { target, clientX: x, clientY: y } = event, air = shut.offsetWidth;
-  const low = .1 * Math.min(innerWidth, innerHeight); // --low: the highest pictures reach up to it
-  const level = Math.abs(y - innerHeight / 2) < air / 2, inAlbum = !(back.hidden && on.hidden);
-  const inside = frame.contains(target) || (x > air && y > low && x < innerWidth - air && y < innerHeight - low);
+  const { target, clientX: x, clientY: y } = event, inside = within(target, x, y);
+  const level = Math.abs(y - innerHeight / 2) < shut.offsetWidth / 2, inAlbum = !(back.hidden && on.hidden);
   if (target === back) show(now - 1);
-  else if (target === on || (target !== shut && target !== count && inside && !on.hidden)) show(now + 1);
-  else if (inAlbum && level && !inside) return; // where an arrow was a moment ago
+  else if (target === on || (inside && !on.hidden)) show(now + 1);
+  else if (inAlbum && level && !inside && target !== shut && target !== count) return; // where an arrow was a moment ago
   else { leave(); note(event); }
 });
 dialog.addEventListener('cancel', leave); // Escape, or back on Android
@@ -158,7 +162,7 @@ mail.addEventListener('click', async (event) => {
   silence = setTimeout(() => { told.value = ''; }, 1500);
 });
 
-// Whoever holds the signature, with the pointer, or with Enter or the space bar, sees it written again, and then the opening
+// Whoever holds the signature, with the pointer, or with Enter or the space bar, sees it unwritten, and then the opening
 // (opening.js, loaded as soon as somebody comes near). Not where the opening never plays.
 const sign = document.querySelector('h1 img'), calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
 if (window.begin) {
@@ -181,8 +185,6 @@ if (window.begin) {
     for (const event of ['pointerup', 'pointercancel', 'keyup']) addEventListener(event, (one) => { if (one.key === by.key && one.pointerId === by.pointerId) end(); }, { signal }); // the same finger, the same key
     for (const event of ['blur', 'resize']) addEventListener(event, end, { signal });
     sign.addEventListener('blur', end, { signal }); // somebody goes on to a piece
-    signal.addEventListener('abort', () => sign.classList.remove('held'));
-    sign.classList.add('held');
     await near();
     if (!signal.aborted) await window.pen?.hold(signal).catch(() => {});
     end();
@@ -203,17 +205,24 @@ if (window.begin) {
   for (const event of ['contextmenu', 'selectstart']) sign.addEventListener(event, (one) => { if (held && !held.signal.aborted) one.preventDefault(); });
 }
 
-// The dot that stands for the pointer of a mouse. It is moved in the event itself, not a frame later. An open piece lies above
-// everything else, so the dot goes into it.
+// The dot that stands for the pointer of a mouse. It is moved in the event itself, not a frame later, and it is larger over what
+// can be pressed. An open piece lies above everything else, so the dot goes into it.
 const dot = Object.assign(document.createElement('i'), { className: 'dot' });
+let x = 0, y = 0;
+const feel = (what) => dot.classList.toggle('can', !!what?.closest?.('a, button, [role="button"], footer div > span, dialog img')
+  || (dialog.open && !on.hidden && within(what, x, y)));
 function carry() {
-  if (page.classList.contains('pointed')) (dialog.open ? dialog : page).append(dot);
+  if (!page.classList.contains('pointed')) return;
+  (dialog.open ? dialog : page).append(dot);
+  feel(document.elementFromPoint(x, y)); // something else lies under it now
 }
-addEventListener('pointermove', ({ pointerType, clientX, clientY }) => {
+addEventListener('pointerover', ({ target }) => feel(target));
+addEventListener('pointermove', ({ target, pointerType, clientX, clientY }) => {
   page.classList.remove('still');
   if (pointerType !== 'mouse') return lose();
-  const [x, y] = [clientX, clientY].map((at) => Math.round(at * devicePixelRatio) / devicePixelRatio); // whole pixels: sharp
+  [x, y] = [clientX, clientY].map((at) => Math.round(at * devicePixelRatio) / devicePixelRatio); // whole pixels: sharp
   dot.style.transform = `translate(${x}px, ${y}px)`;
+  if (dialog.open) feel(target); // the edges of its white are no elements
   if (page.classList.contains('pointed')) return;
   page.classList.add('pointed');
   carry();

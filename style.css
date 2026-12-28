@@ -4,9 +4,9 @@
 * { box-sizing: border-box; margin: 0; }
 /* White, or black after a press on "dark mode". All words rest in one grey, --word; one that can be pressed turns --ink,
    the full black (or white), under the pointer. */
-html { --ground: #000; --ink: #fff; --word: #a3a3a3; color-scheme: only dark; }
-html.light { --ground: #fff; --ink: #000; --word: #666; color-scheme: only light; }
-@media print { html { --ground: #fff; --ink: #000; --word: #666; color-scheme: only light; } }
+html { --ground: #000; --ink: #fff; --word: #bcbcbc; color-scheme: only dark; }
+html.light { --ground: #fff; --ink: #000; --word: #4f4f4f; color-scheme: only light; }
+@media print { html { --ground: #fff; --ink: #000; --word: #4f4f4f; color-scheme: only light; } }
 html {
   background: var(--ground); --page: 100vh; -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%; /* else a phone held sideways enlarges words */
@@ -54,7 +54,7 @@ html:not(.mouse) main:has(a:focus-visible) a:not(:focus-visible) img { opacity: 
     --cell: round(calc(var(--pitch) * var(--size)), 2px);
     --inset: round(calc((var(--cell) - 1.42 * var(--size)) / 2), 1px);
     --side: max(0px, round(down, calc((100cqw - var(--across) * var(--cell)) / 2), 1px));
-    --sign: round(calc(1.038 * var(--size)), 2px);
+    --sign: round(calc(1.038 * var(--size)), 2px); --name: round(calc(var(--sign) * 2000 / 511), 1px); /* the signature, high and wide */
     /* On a phone the white is narrower than the tail: the dot stays .3 of a size away from the edge of the screen. */
     --tail: round(min(1.266 * var(--sign), (100cqw - var(--across) * var(--cell)) / 2 + var(--inset) - .3 * var(--size)), 1px);
   }
@@ -93,14 +93,14 @@ h1 { flex: 1; align-self: end; text-align: right; padding: 0 var(--inset) calc(v
 html:not(.light) h1 img { filter: brightness(0) invert(1); }
 @media print, (forced-colors: active) and (prefers-color-scheme: light) { html:not(.light) h1 img { filter: none; } }
 @media (forced-colors: active) and (prefers-color-scheme: dark) { html.light h1 img { filter: brightness(0) invert(1); } }
-h1 img { display: block; height: var(--sign); width: auto; margin: 0 calc(-1 * var(--tail, 0px)) calc(var(--sign) / -2) auto; }
-/* It rests in a grey 15 % weaker than that of the words, and has its full white only while it is written: at the end of the opening, and for whoever
-   holds it. So it is a button, and a finger that stays on it must not call up the menu of a picture. */
-h1 img { opacity: .544; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.light h1 img { opacity: .588; }
+h1 img { display: block; height: var(--sign); width: var(--name, auto); margin: 0 calc(-1 * var(--tail, 0px)) calc(var(--sign) / -2) auto; }
+/* It rests in a grey 15 % weaker than that of the words, and has its full white only while it is written, at the end of the opening. Whoever
+   holds it brings that back, so it is a button, and a finger that stays on it must not call up the menu of a picture. */
+h1 img { opacity: .626; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.light h1 img { opacity: .676; }
 h1 [role] { cursor: pointer; }
-@media print, (forced-colors: active) { html:root h1 img { opacity: 1; } }
-html:not(.mouse) h1 img:focus-visible:not(.held) { opacity: 1; } /* from the keyboard, as the words */
+@media print, (forced-colors: active) { html:root h1 img { opacity: 1 !important; } } /* also while it is held, when its strokes stand there instead */
+html:not(.mouse) h1 img:focus-visible { opacity: 1; } /* from the keyboard, as the words */
 
 /* The last row, on the two edges of the wall: who, where to write, and black or white on the left; what on the right, under
    the signature. The last line stands where the words of any row stand. */
@@ -133,15 +133,20 @@ footer div > span::after { position: absolute; inset: 0 calc(-1 * var(--apart, 0
 footer div > span:is(.apart, :hover)::after { content: ""; } /* the letters that moved away belong to it too */
 @media (pointer: coarse) { footer div > span::after { content: ""; inset: -.6rem calc(-.6rem - var(--apart, 0em)) 0; } } /* a larger place to tap */
 
-/* The pointer of a mouse is a small dot in the opposite colour of whatever lies under it. The script moves it. Whoever asked
-   the system for more contrast keeps the system's own, and so does a tablet, which draws a dot itself. */
+/* The pointer of a mouse is a small dot in the opposite colour of whatever lies under it, a third larger over what can be pressed. The
+   script moves it. Whoever asked the system for more contrast keeps the system's own, and so does a tablet, which draws a dot itself. */
 .dot { display: none; }
 @media screen and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
   .pointed, .pointed * { cursor: none !important; }
   .dot {
-    display: block; position: fixed; z-index: 3; top: -3px; left: -3px; width: 6px; height: 6px; border-radius: 50%;
-    background: #fff; mix-blend-mode: difference; pointer-events: none;
+    display: block; position: fixed; z-index: 3; top: -4px; left: -4px; width: 8px; height: 8px; mix-blend-mode: difference; pointer-events: none;
   }
+  .dot::before { content: ""; display: block; height: 100%; border-radius: 50%; background: #fff; transform: scale(.75); }
+  .dot.can::before { transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dot::before { transition: transform .22s ease-out; }
+  .dot.can::before { transition: transform .24s cubic-bezier(.3, 1.7, .5, 1); } /* it swells a breath over its size and settles */
 }
 
 /* A gold medal is a dot under the lower left corner: there its line stands when the piece is open. */
@@ -220,9 +225,6 @@ body > svg {
 @media (max-resolution: 1.4dppx) { body > svg { --thin: #b3261b; --dim: #741b14; } } /* a line cannot be thinner than a point of the screen, so it is fainter */
 .light body > svg { --red: #e0200f; --note: #c8180a; --dim: #eb9d96; --pen: #222; }
 @media (max-resolution: 1.4dppx) { .light body > svg { --thin: #ec6f63; --dim: #f4c4bf; } }
-/* Held: the white lies over the wall, and of the two the one farther from the ground is seen; so it takes the place of the grey. */
-body > svg.held { z-index: 1; background: var(--ground); mix-blend-mode: lighten; }
-.light body > svg.held { mix-blend-mode: darken; }
 body > svg .t { stroke: var(--thin, var(--red)); }
 body > svg .d { stroke: var(--dim); }
 body > svg rect { fill: var(--ground); stroke: none; }
