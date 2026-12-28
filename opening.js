@@ -449,7 +449,7 @@
     part = 'point';
     const at = (y) => tip[0] + (tip[1] - y) * slope, angle = Math.atan(slope), TAIL = big(tail), r = 90 * s;
     const enters = Math.max(scrollY, tip[1] - (W - tip[0]) / slope); // where it comes into the window, however far the page is scrolled, so that all of its fall can be seen
-    for (const [y0, y1, meets] of [[enters, tip[1] - 3, 'tip'], [tail[1] + 3, large ? TIP[1] - 6 : H, 'foot'], ...large ? [[TAIL[1] + 8, H]] : []]) if (y1 > y0) line(at(y0), y0, at(y1), y1, { dash: AXIS, layer: 'under', slant: true, meets, span: [y0, y1] });
+    for (const [y0, y1, meets] of [[enters, large ? TIP[1] - 6 : H, true], ...large ? [[TAIL[1] + 8, H]] : []]) if (y1 > y0) line(at(y0), y0, at(y1), y1, { dash: AXIS, layer: 'under', slant: true, meets, span: [y0, y1] });
     add('lines', Array.from({ length: 40 }, (_, i) => [R0 + r * Math.sin(angle * i / 39), YC - r * Math.cos(angle * i / 39)]), .5, 'r', '');
     note(R0 + 8, YC - r - 6, `${(angle * 180 / Math.PI).toFixed(1)}°`, { size: 7 });
     if (wide) note(at(TOP + 116 * s) + 11.5 * Math.cos(angle), TOP + 116 * s + 11.5 * Math.sin(angle), 'THE SLANT OF STROKE 13', { turn: angle * 180 / Math.PI - 90 });
@@ -541,7 +541,7 @@
       one.up = Math.min(up, (met(up) ?? Infinity) - 2); one.down = Math.max(down, (met(down) ?? 0) + 2);
     }
 
-    return { W, H, large, hang: `translate(${onto(name.left)} 0) scale(${fit} 1) translate(${-name.left} 0)`, L0, R0, YC, Z, BL, FS, MX: (SX + SR) / 2, YB, XB, BOT, lower, parts, strokes, dots, written, view, name: `translate(${BL} ${FB}) scale(${Z * UNIT}) translate(0 -${FOOT})` };
+    return { W, H, large, hang: `translate(${onto(name.left)} 0) scale(${fit} 1) translate(${-name.left} 0)`, L0, R0, YC, Z, BL, FS, MX: (SX + SR) / 2, YB, XB, BOT, lower, parts, strokes, tip, tail, dots, written, view, name: `translate(${BL} ${FB}) scale(${Z * UNIT}) translate(0 -${FOOT})` };
   }
 
   // ------------------------------------------------------------------------------------------------------------ how it is written
@@ -597,8 +597,9 @@
   const small = (svg, { hang, R0, YC, Z }) => make('g', { class: 'sign', transform: `${hang} translate(${R0} ${YC}) scale(${1 / Z}) translate(${-R0} ${-YC})` }, svg); // where it belongs on the page
   const inked = ({ path, a, mid }, name, into) => ({ name, dot: !a && into.matches('.sign') && mid[0], whole: make('path', { d: path, transform: name }, into), now: a && make('path', {}, into) });
   const reached = ({ from, long }, done) => clip((done - from) / long + 1e-6); // so that the last one is finished in spite of rounding
-  const outline = ({ a, b, way, time }, p, back) => { // a stroke as far as the pen has come, or what it has left of it on its way back
-    const i = Math.max(1, time.findIndex((v) => v >= p)), to = way[i - 1] + (way[i] - way[i - 1]) * clip((p - time[i - 1]) / (time[i] - time[i - 1] || 1)), done = way.filter((v) => v < to).length;
+  const along = ({ way, time }, p) => { const i = Math.max(1, time.findIndex((v) => v >= p)); return way[i - 1] + (way[i] - way[i - 1]) * clip((p - time[i - 1]) / (time[i] - time[i - 1] || 1)); }; // how far the pen has come
+  const outline = (one, p, back) => { // a stroke as far as the pen has come, or what it has left of it on its way back
+    const { a, b, way } = one, to = along(one, p), done = way.filter((v) => v < to).length;
     const [u, v] = [a, b].map((side) => spot(side, way, to));
     return `${path(back ? [u, ...a.slice(done), ...b.slice(done).reverse(), v] : [...a.slice(0, done), u, v, ...b.slice(0, done).reverse()])}Z`;
   };
@@ -617,7 +618,7 @@
   };
 
   // ------------------------------------------------------------------------------------------------------------ how it moves
-  function play({ W, H, large, hang, L0, R0, YC, Z, BL, FS, MX, YB, XB, BOT, lower, parts, strokes, dots, written, view, name }, run) {
+  function play({ W, H, large, hang, L0, R0, YC, Z, BL, FS, MX, YB, XB, BOT, lower, parts, strokes, tip, tail, dots, written, view, name }, run) {
     const { over, again, end, svg } = run;
     let going; // it has begun
     const DRAWN = .36, WRITE = [1.05, 3.1], HOLD = .84, AWAY = .4; // seconds; the first two in their own time, which runs faster; the last: how long before the drawing a page that was there begins to go
@@ -734,16 +735,17 @@
       Object.assign(e, { half: to([W / 2, H / 2]), aim: to([MX, FS]), kind: Math.floor(rnd() * 3), turn: Math.floor(rnd() * 4), wave: (p[0] + p[1]) / 60 });
       if (e.great) [e.go, e.gone] = [e.part === 'big' ? 1.35 : p[0] === q[0] ? 1.38 : 1.49, .42]; // the great lines stay where they stand, and the one through the white signature is the last
     }
-    // The slant through the h stays until the white pen comes to it: from above it falls to the tip, where the pen sets down at that
-    // moment and goes on along it, and from below it closes at the foot exactly when the stroke is written. It goes by what the pen
-    // has written and not by the clock, so the two cannot part.
-    const stem = strokes[12], FALL = .23; // the last in shares of the signature
+    // The slant through the h is one line, and stays until the white pen comes to it: from above it falls to the tip, where the pen
+    // sets down at that moment and then takes it along, and from below it closes at the foot exactly when the stroke is written. It
+    // goes by what the pen has written and not by the clock, so the two cannot part.
+    const stem = strokes[12], FALL = .23, [high, low] = [0, -1].map((i) => stem.mid.at(i)[1]); // the second in shares of the signature
     for (const e of still) if (e.meets) [e.go, e.gone] = [0, 0];
-    const closed = ({ meets }, done) => clip((done - stem.from + FALL) / (FALL + (meets === 'foot' ? stem.long : 0)) + 1e-6);
-    const falling = ({ meets, span: [top, foot], points: [a, b], way }, y) => { // a word may lie on it: its parts go as if they were one
-      const down = meets === 'tip', gone = y * y * (down ? 2 - y : 1); // from rest, and still at full speed when they meet the pen
-      const share = clip(((down ? top + (foot - top) * gone : foot - (foot - top) * gone) - a[1]) / (b[1] - a[1]));
-      return share < 1 && down ? cut([a, b], way, share, 1) : share > 0 && !down ? cut([a, b], way, 0, share) : '';
+    const closed = (done) => clip((done - stem.from + FALL) / (FALL + stem.long) + 1e-6);
+    const falling = ({ span: [top, foot], points: [a, b], way }, done) => { // a word may lie on it: its parts go as if they were one
+      const fall = clip((done - stem.from + FALL) / FALL), pen = (spot(stem.mid, stem.way, along(stem, reached(stem, done)))[1] - high) / (low - high);
+      const upper = fall < 1 ? top + (tip[1] - top) * fall * fall * (2 - fall) : tip[1] + (tail[1] - tip[1]) * pen; // from rest, and still at full speed when it meets the pen
+      const [from, to] = [upper, foot - (foot - tail[1]) * closed(done) ** 2].map((y) => clip((y - a[1]) / (b[1] - a[1])));
+      return from < to ? cut([a, b], way, from, to) : '';
     };
     // A great line grows shorter from both ends, until it is gone in the middle of the white signature, or above or below it. It may
     // consist of several parts, which go as if they were one.
@@ -787,7 +789,7 @@
       if (going) for (const one of real) come(one, t);
       for (const one of alike.values()) one.next = '';
       for (const e of still) {
-        const x = clip((t - e.from) / e.long), p = e.ease(x), y = e.meets ? closed(e, last) : clip((t - e.go) / e.gone), q = both(y), none = t < e.from || y >= 1 || (!e.words && x <= 0);
+        const x = clip((t - e.from) / e.long), p = e.ease(x), y = e.meets ? closed(last) : clip((t - e.go) / e.gone), q = both(y), none = t < e.from || y >= 1 || (!e.words && x <= 0);
         if (e.node) hide(e.node, none);
         if (none) continue;
         if (e.words) {
@@ -801,7 +803,7 @@
         const { half: m, aim } = e, live = e.bar ? 1 + .035 * Math.sin(clock * 13 - e.wave) * clip((t - e.from) / .4) : 1;
         const d = e.bar ? cut(e.points, e.way, 0, Math.max(.001, p * live * (1 - q)))
           : e.great && y > 0 ? shorter(e, soft(y))
-          : e.meets && y > 0 ? falling(e, y)
+          : e.meets && y > 0 ? falling(e, last)
           : e.frame && p < 1 ? frame(e, p)
           : q > 0 ? cut(e.points, e.way, aim * q, 1 - (1 - aim) * q)
           : p >= 1 ? e.whole ??= cut(e.points, e.way, 0, 1)

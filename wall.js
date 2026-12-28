@@ -127,7 +127,10 @@ dialog.addEventListener('touchend', (event) => {
 const page = document.documentElement;
 onPress(document.querySelector('footer button'), (event) => {
   note(event); // a double click counts once
+  page.classList.add('turns'); // the words change with the ground, not after it
   const light = page.classList.toggle('light');
+  page.offsetWidth; // now they have
+  page.classList.remove('turns');
   try { if (light) localStorage.removeItem('light'); else localStorage.light = 0; } catch {} // some browsers forbid it
 });
 

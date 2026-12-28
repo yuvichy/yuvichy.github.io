@@ -37,9 +37,14 @@ main { width: calc(var(--across) * var(--cell)); margin-inline: var(--side) 0; p
 
 /* Every piece hangs on the centre line of its row. */
 .piece { width: var(--cell); height: calc(2 * var(--size)); display: grid; place-items: center; }
-.piece a { position: relative; color: inherit; text-decoration: none; cursor: default; }
+.piece a { position: relative; color: inherit; text-decoration: none; }
 .piece a + a { display: none; }
 .piece a::after { content: ""; position: absolute; inset: calc(-1 * var(--inset)); } /* a larger place to tap, up to half the way to its neighbour */
+/* Not for a mouse: its dot grows where a click does something, and in all that white this would say nothing. There only the picture
+   or the word itself counts, until a finger is used again. */
+.pointed :is(.piece a, footer a, footer button)::after { content: none; }
+.pointed:not(.opening) .album a:first-child { pointer-events: none; }
+.pointed:not(.opening) .album a:first-child span { pointer-events: auto; }
 .piece img { display: block; height: calc(var(--size) * var(--tall)); width: auto; }
 :focus-visible { outline: 0; }
 @media (forced-colors: active) { :focus-visible { outline: 2px solid; outline-offset: 2px; } } /* there the system chooses all colours */
@@ -125,6 +130,9 @@ footer button::after { inset: 0 -.6rem -1rem; }
   html:not(.still) :is(.album a, .gold a, footer a, button):hover { color: var(--ink); } /* not under a pointer left lying while keys are used */
   .pointed footer span:hover { --apart: 1.6em; --uv: var(--ink); } /* by a mouse: after a finger a browser may keep it so */
 }
+@media (prefers-reduced-motion: no-preference) { /* barely to be seen, and in the time of the dot; not when black and white change places (wall.js) */
+  html:not(.turns) :is(.album a, .gold a, footer a, button, footer b) { transition: color .2s ease; }
+}
 footer .apart { --apart: 1.6em; --uv: var(--ink); } /* pressed (wall.js): the same, on a phone too */
 footer b { color: var(--uv, inherit); } /* in the name, U and V stay where they are; the rest makes room on both sides */
 footer i { left: calc(-1 * var(--apart, 0em)); }
@@ -133,15 +141,15 @@ footer div > span::after { position: absolute; inset: 0 calc(-1 * var(--apart, 0
 footer div > span:is(.apart, :hover)::after { content: ""; } /* the letters that moved away belong to it too */
 @media (pointer: coarse) { footer div > span::after { content: ""; inset: -.6rem calc(-.6rem - var(--apart, 0em)) 0; } } /* a larger place to tap */
 
-/* The pointer of a mouse is a small dot in the opposite colour of whatever lies under it, a third larger over what can be pressed. The
+/* The pointer of a mouse is a small dot in the opposite colour of whatever lies under it, twice as large over what can be pressed. The
    script moves it. Whoever asked the system for more contrast keeps the system's own, and so does a tablet, which draws a dot itself. */
 .dot { display: none; }
 @media screen and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
   .pointed, .pointed * { cursor: none !important; }
   .dot {
-    display: block; position: fixed; z-index: 3; top: -4px; left: -4px; width: 8px; height: 8px; mix-blend-mode: difference; pointer-events: none;
+    display: block; position: fixed; z-index: 3; top: -6px; left: -6px; width: 12px; height: 12px; mix-blend-mode: difference; pointer-events: none;
   }
-  .dot::before { content: ""; display: block; height: 100%; border-radius: 50%; background: #fff; transform: scale(.75); }
+  .dot::before { content: ""; display: block; height: 100%; border-radius: 50%; background: #fff; transform: scale(.5); }
   .dot.can::before { transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -152,13 +160,13 @@ footer div > span:is(.apart, :hover)::after { content: ""; } /* the letters that
 /* A gold medal is a dot under the lower left corner: there its line stands when the piece is open. */
 .gold a { color: var(--word); }
 .gold a::before {
-  content: ""; position: absolute; left: 0; top: calc(100% + 5px); width: 3px; height: 3px; border-radius: 50%; background: currentColor; forced-color-adjust: none;
+  content: ""; position: absolute; left: 0; top: calc(100% + 5px); width: 3px; height: 3px; border-radius: 50%; background: currentColor; forced-color-adjust: none; pointer-events: none;
 }
 
 /* An album is its word, in the place of a square piece. */
 .album a:first-child {
   width: var(--size); height: var(--size); display: grid; align-content: end; justify-content: var(--stand, start);
-  text-align: var(--stand, start); cursor: pointer;
+  text-align: var(--stand, start);
 }
 .album img { display: none; }
 
@@ -178,7 +186,7 @@ figure {
   width: var(--width); aspect-ratio: var(--shape); position: relative;
 }
 @media (min-resolution: 1.01dppx) { figure { --dense: 1.35; } }
-figure img { display: block; width: 100%; height: 100%; }
+figure img { display: block; width: 100%; height: 100%; cursor: pointer; }
 figcaption {
   position: absolute; left: 0; top: calc(100% + min(.75rem, (var(--low) - 1em) / 2)); line-height: 1;
 }
