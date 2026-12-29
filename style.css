@@ -129,6 +129,8 @@ footer :is(b, i) { font-weight: inherit; font-style: normal; position: relative;
 footer a { position: relative; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--word); text-decoration: none; cursor: pointer; }
 footer a::after { content: ""; position: absolute; inset: -1rem -.6rem -.3em; } /* a larger place to tap */
 footer div > a::after { inset: 0 -.6rem -1rem; }
+footer div div { grid-auto-flow: column; gap: .36em; } /* a space, as in the name */
+footer div div a:first-child::after { right: -.18em; } footer div div a:last-child::after { left: -.18em; }
 .light button span:first-child, html:not(.light) button span + span { display: none; } /* it names the other one */
 
 /* Under the pointer, or reached with the keyboard, a word turns to the full white, and so does the dot of a medal under its piece. */

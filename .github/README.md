@@ -10,7 +10,7 @@ On the first load in a tab, a drawing of the page's own construction precedes th
 
 *1.5 s after the start.*
 
-The drawing is generated as SVG and has 1,483 elements at this size, 469 at 390 × 844 px. The profiles along the upper and left edges give the covered part of each column and row of pixels, 4.8% of the viewport in total. Works that are not square are overlaid with the square of equal area. In the lower half, the strokes of the signature are straightened and listed in the order of writing, and its ink is summed by column.
+The drawing is generated as SVG and has 1,484 elements at this size, 469 at 390 × 844 px. The profiles along the upper and left edges give the covered part of each column and row of pixels, 4.8% of the viewport in total. Works that are not square are overlaid with the square of equal area. In the lower half, the strokes of the signature are straightened and listed in the order of writing, and its ink is summed by column.
 
 The signature is enlarged 4.46 times by a homothety whose center is the point where the extension of the stem of the h meets the right margin. Lines through the center of a homothety are invariant, so this line belongs to both signatures. The ratio is adjusted such that the baseline of the enlarged signature falls on the horizontal grid lines of the layout, which are half the side of a square work apart.
 
