@@ -18,10 +18,6 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="home.png">
 <script>
-// White, whatever the device prefers, but for who chose black with the word on the page (wall.js).
-try { if (localStorage.light === '0') document.documentElement.classList.remove('light'); } catch {} // some browsers forbid it
-</script>
-<script>
 // The opening is seen once in each tab: not when it is loaded again, but whenever the site is opened anew. Again by whoever holds the
 // signature (wall.js), and always with #opening. No press, key or turn of the wheel stops it: what is not there yet cannot be pressed,
 // and a piece that is opened lies above it. If it does not come within four seconds, the page is there without it (four more once the
@@ -156,7 +152,6 @@ try { if (localStorage.light === '0') document.documentElement.classList.remove(
 <div>
 <span aria-hidden="true"><i>Y</i><b>uv</b><i>raj Chaudhary</i></span>
 <p><a href="mailto:yuvic@uchicago.edu"><span>yuvic [at] uchicago [dot] edu</span></a><output></output></p>
-<button><span>Light mode</span><span>Dark mode</span></button>
 </div>
 <span>Math &amp; art</span>
 </footer>

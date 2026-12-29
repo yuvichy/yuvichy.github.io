@@ -123,17 +123,7 @@ dialog.addEventListener('touchend', (event) => {
   show(now - Math.sign(way));
 });
 
-// The site opens in white (index.html). "Dark mode" turns it black, and this browser remembers that; "light mode" turns it back.
 const page = document.documentElement;
-onPress(document.querySelector('footer button'), (event) => {
-  note(event); // a double click counts once
-  page.classList.add('turns'); // the words change with the ground, not after it
-  const light = page.classList.toggle('light');
-  page.offsetWidth; // now they have
-  page.classList.remove('turns');
-  try { if (light) localStorage.removeItem('light'); else localStorage.light = 0; } catch {} // some browsers forbid it
-});
-
 // The name stays spread around its U and V as long as it is pressed, wherever the pointer goes meanwhile. A mouse spreads it by pointing at it too.
 const name = document.querySelector('footer div > span');
 name.addEventListener('pointerdown', (event) => {
