@@ -10,7 +10,7 @@ On the first load in a tab, a drawing of the page's own construction precedes th
 
 *1.5 s after the start.*
 
-The drawing is generated as SVG and has 1,514 elements at this size, 470 at 390 × 844 px. The profiles along the upper and left edges give the covered part of each column and row of pixels, 4.8% of the viewport in total. Works that are not square are overlaid with the square of equal area. In the lower half, the strokes of the signature are straightened and listed in the order of writing, and its ink is summed by column.
+The drawing is generated as SVG and has 1,479 elements at this size, 469 at 390 × 844 px. The profiles along the upper and left edges give the covered part of each column and row of pixels, 4.8% of the viewport in total. Works that are not square are overlaid with the square of equal area. In the lower half, the strokes of the signature are straightened and listed in the order of writing, and its ink is summed by column.
 
 The signature is enlarged 4.46 times by a homothety whose center is the point where the extension of the stem of the h meets the right margin. Lines through the center of a homothety are invariant, so this line belongs to both signatures. The ratio is adjusted such that the baseline of the enlarged signature falls on the horizontal grid lines of the layout, which are half the side of a square work apart.
 
@@ -84,7 +84,7 @@ Strokes are written one at a time. A stroke of length $L$ takes a time proportio
 v(s) \propto \frac{\left(0.4 + \sin \pi s / L\right)^{0.7}}{\left(\kappa(s) + \kappa_0\right)^{0.26}},
 ```
 
-where $\kappa$ is the curvature and $\kappa_0$ bounds the speed on straight segments. The numerator is largest at the middle of a stroke. At equal curvature, the pen enters and leaves at about 40% of the speed there. The denominator slows the pen in turns. In handwriting, speed falls approximately with the cube root of curvature; here the exponent is 0.26 instead of 1/3. Toward the end the speed falls to 35%, and the final dot follows after a rest of 0.3 s. The order of the strokes is inferred from the image, and the constants were set by eye.
+where $\kappa$ is the curvature and $\kappa_0$ bounds the speed on straight segments. The numerator is largest at the middle of a stroke. At equal curvature, the pen enters and leaves at about 40% of the speed there. The denominator slows the pen in turns. In handwriting, speed falls approximately with the cube root of curvature; here the exponent is 0.26 instead of 1/3. Toward the end the speed falls to 35%, and the final dot follows after a rest of 0.3 s. The strokes follow the order in which the signature is written by hand, and the constants were set by eye.
 
 A partially written stroke is drawn as its own outline, truncated on both sides at the same arc length of the centerline. A dashed path would require constant width, and a mask would reveal parts of a stroke too early where it crosses itself.
 
@@ -106,7 +106,7 @@ Each stroke is stored as a closed quadratic B-spline whose control points corres
 
 The sequence is a function `render(t, clock)` of $t$ and $\tau$. All random values are sampled before the start, so that each frame can be evaluated independently of the preceding one.
 
-Elements of equal layer, color and weight share a path. Six paths hold 1,264 of the elements, which reduces the attributes written in the densest frames from about 1,170 to about 140. On an Apple M1 Max at 60 Hz, no frame interval exceeded 17 ms in Chromium or 26 ms in WebKit (headless, eight runs each).
+Elements of equal layer, color and weight share a path. Six paths hold 1,231 of the elements, which reduces the attributes written in the densest frames from about 1,140 to about 140. On an Apple M1 Max at 60 Hz, no frame interval exceeded 17 ms in Chromium or 26 ms in WebKit (headless, eight runs each).
 
 Five states are rendered invisibly in advance, so that the cost of first execution does not fall within the animation. The clock starts once the frame intervals are even to within 4 ms, or after 0.5 s. Its steps are limited to 40 ms, so that a stall delays the drawing without skipping any of it.
 

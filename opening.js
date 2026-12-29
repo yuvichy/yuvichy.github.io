@@ -161,9 +161,9 @@
       }) };
     });
     const way = (line) => line.reduce((sum, [x, y], i) => [...sum, i ? sum[i - 1] + Math.hypot(x - line[i - 1][0], y - line[i - 1][1]) : 0], []);
-    // In the order of the hand: Y, u, v, r, a, then the j with its long tail and its dot, C, h and the rest. A number is a stroke
+    // In the order of the hand: Y with its great loop, u, v, r, a, then the j and its dot, C, h and the rest. A number is a stroke
     // of the file, a letter one of its dots, from left to right.
-    const hand = 'a 1 2 3 4 5 6 8 9 10 11 7 b 12 13 14 15 16 17 18 19 20 c d 21 22 e'.split(' ');
+    const hand = 'a 1 2 3 4 5 8 9 10 11 7 6 b 12 13 14 15 16 17 18 19 20 c d 21 22 e'.split(' ');
     const strokes = hand.filter(Number).map((number) => outlines[number - 1]).map(({ path, points }) => {
       const half = (points.length - 2) / 2, a = points.slice(0, half), b = points.slice(half + 1, 2 * half + 1).reverse();
       const mid = a.map(([x, y], i) => [(x + b[i][0]) / 2, (y + b[i][1]) / 2]), sum = way(mid);
@@ -487,9 +487,11 @@
     part = 'laid';
     const loose = Math.min(SIZE / 6, (H - BOT) / 22), rows = Math.ceil((FB - BOT) / loose - 1e-6), fits = large && rows < 22, lower = fits ? (FB - BOT) / rows : loose; // one of them lies on the great line
     if (COLS === 9 && lower > 5.4) {
+      const LONG = 60 * s, lengths = strokes.map((one) => one.length), many = lengths.filter((one) => one > LONG).length;
+      const free = BOT + lower * lengths.indexOf(Math.max(...lengths)) + 10 * scale; // the words stand under the longest one
       strokes.forEach(({ length, sum: along, pen }, i) => {
         const y = BOT + lower * i;
-        if (length > 60 * s) for (let a = 4 / 3, j = 0; a < length; a += 4 / 3) {
+        if (length > LONG) for (let a = 4 / 3, j = 0; a < length; a += 4 / 3) {
           while (along[j + 1] * UNIT < a) j++;
           const f = (a / UNIT - along[j]) / (along[j + 1] - along[j]);
           line(L0 + 3 * a, y, L0 + 3 * a, y - (pen[j] + (pen[j + 1] - pen[j]) * f) * UNIT * 40, { c: 'd', layer: 'under', bar: true, stroke: i });
@@ -499,7 +501,7 @@
         const through = Math.abs(y - FB) > 1 ? null : great; // its own line is the great one
         note(L0 - 6, y + 2.4, String(i + 1), { size: 7, at: 'end', through }); note(L0 + 3 * length + 6, y + 2.4, length.toFixed(1), { size: 7, through });
       });
-      ['THE STROKES LAID STRAIGHT, 3 : 1', 'WIDTH OF THE PEN ON THE FOUR LONGEST, 40 : 1', `${n(strokes.reduce((all, { length }) => all + length, 0))} PX IN ALL`].forEach((words, i) => note(L0 + 336 * s, BOT + 2 + 11 * scale * i, words));
+      ['THE STROKES LAID STRAIGHT, 3 : 1', `WIDTH OF THE PEN ON THE ${['', '', 'TWO', 'THREE', 'FOUR'][many] ?? many} LONGEST, 40 : 1`, `${n(lengths.reduce((all, one) => all + one, 0))} PX IN ALL`].forEach((words, i) => note(L0 + 336 * s, free + 11 * scale * i, words));
     }
 
     // ---- beside them what comes from the side, and how high a piece opens
