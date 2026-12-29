@@ -1,4 +1,4 @@
-# [yuvichaudhary.com](https://yuvichaudhary.com)
+# [yuvrajchaudhary.com](https://yuvrajchaudhary.com)
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="drawing-light.png"><source type="video/mp4" media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/201a9460-c5ca-4200-b8a6-5fd5f16dcdbd"><source type="video/mp4" media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/918f3a30-56a8-4be2-9900-77f7ebf9e6a3"><source media="(prefers-color-scheme: dark)" srcset="opening-dark.avif"><img src="opening-light.avif" alt="The signature unwrites itself, the works go out, a red construction drawing covers the page, the works return and the signature is written again."></picture>
 
