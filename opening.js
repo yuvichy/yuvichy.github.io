@@ -4,7 +4,7 @@
 // whoever holds the signature: then it is unwritten, and with the last dot the opening begins again. Every number is
 // read from the page as it stands in this window.
 (() => {
-  const REAL = '.piece, footer div > span, footer p, footer button, footer > span', PEN = 1.84, HELD = 1.1; // seconds that the signature takes: in the opening, but for its slower end, and while it is held
+  const REAL = '.piece, footer div > span, footer p, footer div > a, footer > span', PEN = 1.84, HELD = 1.1; // seconds that the signature takes: in the opening, but for its slower end, and while it is held
   const seen = () => { try { sessionStorage.opened = 1; } catch {} }; // some browsers forbid it
 
   let file; // the signature as text
@@ -185,7 +185,7 @@
     const BL = U([0, 0])[0], YT = U([0, 3.2])[1], TIP = big(tip); // its left end, its highest ink, the tip of stroke 13
 
     // ---- the words of the page, line by line, and all of it in black and white: how much of each column and line is covered
-    const said = [...document.querySelectorAll('.album a:first-child span, footer div > span, footer p a > span, footer button span, footer > span')].filter((one) => one.getClientRects().length);
+    const said = [...document.querySelectorAll('.album a:first-child span, footer div > span, footer p a > span, footer div > a > span, footer > span')].filter((one) => one.getClientRects().length);
     const type = parseFloat(getComputedStyle(said[0]).fontSize), LINE = Math.round(1.45 * type), CAP = .668 * type;
     const lines = said.flatMap((one) => {
       const box = across(one), found = new Map(), walk = document.createTreeWalker(one, 4), range = document.createRange();

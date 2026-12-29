@@ -1,6 +1,4 @@
-
-<h3 align="center">yuvrajchaudhary.com</h3>
-
+# [yuvrajchaudhary.com](https://yuvrajchaudhary.com)
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="drawing-light.png"><source type="video/mp4" media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/201a9460-c5ca-4200-b8a6-5fd5f16dcdbd"><source type="video/mp4" media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/918f3a30-56a8-4be2-9900-77f7ebf9e6a3"><source media="(prefers-color-scheme: dark)" srcset="opening-dark.avif"><img src="opening-light.avif" alt="The signature unwrites itself, the works go out, a red construction drawing covers the page, the works return and the signature is written again."></picture>
 
@@ -12,7 +10,7 @@ On the first load in a tab, a drawing of the page's own construction precedes th
 
 *1.5 s after the start.*
 
-The drawing is generated as SVG and has 1,479 elements at this size, 469 at 390 × 844 px. The profiles along the upper and left edges give the covered part of each column and row of pixels, 4.8% of the viewport in total. Works that are not square are overlaid with the square of equal area. In the lower half, the strokes of the signature are straightened and listed in the order of writing, and its ink is summed by column.
+The drawing is generated as SVG and has 1,483 elements at this size, 469 at 390 × 844 px. The profiles along the upper and left edges give the covered part of each column and row of pixels, 4.8% of the viewport in total. Works that are not square are overlaid with the square of equal area. In the lower half, the strokes of the signature are straightened and listed in the order of writing, and its ink is summed by column.
 
 The signature is enlarged 4.46 times by a homothety whose center is the point where the extension of the stem of the h meets the right margin. Lines through the center of a homothety are invariant, so this line belongs to both signatures. The ratio is adjusted such that the baseline of the enlarged signature falls on the horizontal grid lines of the layout, which are half the side of a square work apart.
 
@@ -108,7 +106,7 @@ Each stroke is stored as a closed quadratic B-spline whose control points corres
 
 The sequence is a function `render(t, clock)` of $t$ and $\tau$. All random values are sampled before the start, so that each frame can be evaluated independently of the preceding one.
 
-Elements of equal layer, color and weight share a path. Six paths hold 1,231 of the elements, which reduces the attributes written in the densest frames from about 1,140 to about 140. On an Apple M1 Max at 60 Hz, no frame interval exceeded 17 ms in Chromium or 26 ms in WebKit (headless, eight runs each).
+Elements of equal layer, color and weight share a path. Six paths hold 1,234 of the elements, which reduces the attributes written in the densest frames from about 1,140 to about 140. On an Apple M1 Max at 60 Hz, no frame interval exceeded 17 ms in Chromium or 26 ms in WebKit (headless, eight runs each).
 
 Five states are rendered invisibly in advance, so that the cost of first execution does not fall within the animation. The clock starts once the frame intervals are even to within 4 ms, or after 0.5 s. Its steps are limited to 40 ms, so that a stall delays the drawing without skipping any of it.
 

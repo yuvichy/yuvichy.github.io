@@ -95,20 +95,17 @@ links.forEach((link, n) => {
   });
 });
 
-// Large: the arrows go on through an album, and so does a click anywhere inside the white, also beside a smaller picture.
-// Every other click goes back to the wall. Arrow keys and swipes go on through everything.
-// The picture and the space around it, but for the edges: there a press turns an album.
-function within(target, x, y) {
-  const air = shut.offsetWidth, low = .1 * Math.min(innerWidth, innerHeight); // --low: the highest pictures reach up to it
-  return target !== shut && target !== count && (frame.contains(target) || (x > air && y > low && x < innerWidth - air && y < innerHeight - low));
-}
+// Large: the picture itself does nothing. The arrows go on through an album, every other click goes back to the wall. Arrow keys
+// and swipes go on through everything.
 onPress(dialog, (event) => {
-  const { target, clientX: x, clientY: y } = event, inside = within(target, x, y);
-  const level = Math.abs(y - innerHeight / 2) < shut.offsetWidth / 2, inAlbum = !(back.hidden && on.hidden);
-  if (target === back) show(now - 1);
-  else if (target === on || (inside && !on.hidden)) show(now + 1);
-  else if (inAlbum && level && !inside && target !== shut && target !== count) return; // where an arrow was a moment ago
-  else { leave(); note(event); }
+  const { target, clientX: x, clientY: y } = event, air = shut.offsetWidth;
+  if (target === back) return show(now - 1);
+  if (target === on) return show(now + 1);
+  if (frame.contains(target)) return;
+  const side = (x < air || x > innerWidth - air) && Math.abs(y - innerHeight / 2) < air / 2;
+  if (side && !(back.hidden && on.hidden)) return; // where an arrow was a moment ago
+  leave();
+  note(event);
 });
 dialog.addEventListener('cancel', leave); // Escape, or back on Android
 let start; // one finger turns; two fingers, or a page zoomed in, do not
@@ -134,7 +131,7 @@ name.addEventListener('pointerdown', (event) => {
 name.addEventListener('lostpointercapture', () => name.classList.remove('apart')); // let go, or taken away by the system
 
 // A click on the address copies it, and says so beside it. Where a browser forbids that, a letter to it opens instead.
-const mail = document.querySelector('footer a'), told = document.querySelector('footer output');
+const mail = document.querySelector('footer p a'), told = document.querySelector('footer output');
 if (navigator.clipboard) mail.setAttribute('aria-description', 'Copies the address'); // for screen readers: it looks like a link
 let silence;
 mail.addEventListener('click', async (event) => {
@@ -194,8 +191,7 @@ if (window.begin) {
 // a piece, there is no pointer at all ("away"); when it is over the dot grows back where the mouse is, or where it moves first.
 const dot = Object.assign(document.createElement('i'), { className: 'dot' });
 let x = 0, y = 0;
-const feel = (what) => dot.classList.toggle('can', !!what?.closest?.('a, button, [role="button"], footer div > span, dialog img')
-  || (dialog.open && !on.hidden && within(what, x, y)));
+const feel = (what) => dot.classList.toggle('can', !!what?.closest?.('a, button, [role="button"], footer div > span'));
 function carry() {
   const away = page.classList.contains('opening') && !dialog.open, home = dialog.open ? dialog : page;
   if (away) page.classList.add('away');
@@ -218,7 +214,6 @@ addEventListener('pointermove', ({ target, pointerType, clientX, clientY }) => {
   if (pointerType !== 'mouse') return lose();
   [x, y] = [clientX, clientY].map((at) => Math.round(at * devicePixelRatio) / devicePixelRatio); // whole pixels: sharp
   dot.style.transform = `translate(${x}px, ${y}px)`;
-  if (dialog.open) feel(target); // the edges of its white are no elements
   if (page.classList.contains('pointed')) return;
   page.classList.add('pointed');
   carry();

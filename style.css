@@ -42,7 +42,7 @@ main { width: calc(var(--across) * var(--cell)); margin-inline: var(--side) 0; p
 .piece a::after { content: ""; position: absolute; inset: calc(-1 * var(--inset)); } /* a larger place to tap, up to half the way to its neighbour */
 /* Not for a mouse: its dot grows where a click does something, and in all that white this would say nothing. There only the picture
    or the word itself counts, until a finger is used again. */
-.pointed :is(.piece a, footer a, footer button)::after { content: none; }
+.pointed :is(.piece a, footer a)::after { content: none; }
 .pointed:not(.opening) .album a:first-child { pointer-events: none; }
 .pointed:not(.opening) .album a:first-child span { pointer-events: auto; }
 .piece img { display: block; height: calc(var(--size) * var(--tall)); width: auto; }
@@ -126,9 +126,9 @@ footer a { display: block; z-index: 1; } /* and it takes in the feet of its brac
 footer p { position: relative; }
 footer output { position: absolute; left: calc(100% + 1.5em); bottom: 0; color: var(--ink); } /* "copied", beside the address, for a moment */
 footer :is(b, i) { font-weight: inherit; font-style: normal; position: relative; pointer-events: none; } /* only the whole name feels the pointer: a letter that moves away would flicker */
-footer a, footer button { position: relative; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--word); text-decoration: none; cursor: pointer; }
-footer a::after, footer button::after { content: ""; position: absolute; inset: -1rem -.6rem -.3em; } /* a larger place to tap */
-footer button::after { inset: 0 -.6rem -1rem; }
+footer a { position: relative; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--word); text-decoration: none; cursor: pointer; }
+footer a::after { content: ""; position: absolute; inset: -1rem -.6rem -.3em; } /* a larger place to tap */
+footer div > a::after { inset: 0 -.6rem -1rem; }
 .light button span:first-child, html:not(.light) button span + span { display: none; } /* it names the other one */
 
 /* Under the pointer, or reached with the keyboard, a word turns to the full white, and so does the dot of a medal under its piece. */
@@ -196,7 +196,7 @@ figure {
   width: var(--width); aspect-ratio: var(--shape); position: relative;
 }
 @media (min-resolution: 1.01dppx) { figure { --dense: 1.35; } }
-figure img { display: block; width: 100%; height: 100%; cursor: pointer; }
+figure img { display: block; width: 100%; height: 100%; }
 figcaption {
   position: absolute; left: 0; top: calc(100% + min(.75rem, (var(--low) - 1em) / 2)); line-height: 1;
 }
@@ -234,7 +234,7 @@ dialog output { position: absolute; width: 1px; height: 1px; overflow: hidden; c
 
 /* The opening: the drawing in red lies under the page and has gone when it is over. Until then a piece or a word is there when
    opening.js says so, and cannot be pressed before. */
-@media screen { .opening :is(.piece, h1, footer div > span, footer p, footer button, footer > span) { opacity: 0; pointer-events: none; } }
+@media screen { .opening :is(.piece, h1, footer div > span, footer p, footer div > a, footer > span) { opacity: 0; pointer-events: none; } }
 @media print { body > svg { display: none; } }
 body > svg {
   --red: #ff2d20; --note: #ff4a3d; --dim: #a8241b; --pen: #fff;
